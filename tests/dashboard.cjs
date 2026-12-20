@@ -18,6 +18,8 @@ with tempfile.TemporaryDirectory() as d:
  for ticket,caller in [(2,11),(2,10),(5,10)]:
   authorize(p,ticket,caller,int(time.time()),cmd)
   if ticket==2 and caller==10: operator(p,'success',2)
+ operator(p,'approve',5)
+ authorize(p,5,10,int(time.time()),cmd)
  try: run(p,0)
  except KeyboardInterrupt: pass
 `],{stdio:['ignore','pipe','inherit']})
@@ -33,7 +35,11 @@ with tempfile.TemporaryDirectory() as d:
    await page.getByText(/Live ·/).waitFor()
    assert(!page.url().includes('#'))
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-   if(width===1280)await page.screenshot({path:'examples/dashboard.png'})
+   await page.getByText('Ticket 5 · Outcome unknown').waitFor()
+   await page.locator('summary').click()
+   await page.getByText('gateway.py reconcile 5 OUTCOME --reference REF').waitFor()
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+   if(width===1280)await page.screenshot({path:'build/dashboard.png',fullPage:true})
    await page.locator('select').selectOption('deny')
    assert.equal(await page.locator('tbody tr').count(),2)
   }

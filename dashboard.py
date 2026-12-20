@@ -32,8 +32,23 @@ def snapshot(path):
                     blocked=info.get("blocked", []),
                 )
             )
+        # The grant can be older than the visible event window.
+        pending = None
+        if state["pending"]:
+            ticket = str(state["last"])
+            grant = db.execute(
+                "SELECT seq,detail FROM events WHERE kind='grant' AND ticket=? "
+                "ORDER BY seq DESC LIMIT 1",
+                (ticket,),
+            ).fetchone()
+            if grant is None:
+                raise ValueError("unmatched pending ticket")
+            seq, detail = grant
+            info = json.loads(detail)
+            pending = dict(ticket=ticket, seq=str(seq), caller=str(info["caller"]))
         totals = dict(db.execute("SELECT kind,count(*) FROM events GROUP BY kind"))
     return dict(
+        pending=pending,
         cursor=str(cursor),
         state={k: str(v) for k, v in state.items()},
         events=events,

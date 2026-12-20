@@ -9,7 +9,7 @@ from urllib.error import HTTPError
 import sys
 import yaml
 from config_io import load, upstream, discover
-from gateway import authorize, setup
+from gateway import authorize, setup, operator
 from dashboard import dashboard, snapshot
 
 
@@ -54,6 +54,18 @@ class Console(unittest.TestCase):
         for change in [dict(env={"A": "demo"}), dict(enabled=False), dict(type="http")]:
             p.write_text(json.dumps({"mcpServers": {"tool": entry | change}}))
             self.assertRaises(ValueError, upstream, p, "tool")
+
+    def test_pending_receipt_beyond_log_window(self):
+        self.assertIsNone(snapshot(self.db)["pending"])
+        authorize(self.db, 2, 10, 100, self.argv)
+        for i in range(101):
+            authorize(self.db, 2, 10, 101 + i, self.argv)
+        view = snapshot(self.db)
+        self.assertEqual(len(view["events"]), 100)
+        self.assertEqual(view["pending"], dict(ticket="2", caller="10", seq="1"))
+        self.assertNotIn("format_report", json.dumps(view))
+        operator(self.db, "success", 2)
+        self.assertIsNone(snapshot(self.db)["pending"])
 
     def test_dashboard(self):
         authorize(self.db, 2, 11, 100, self.argv)

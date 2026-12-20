@@ -4,12 +4,30 @@
 *{box-sizing:border-box}body{background:#f6f5ee;color:#153333;margin:0;font:16px/1.5 system-ui}main{width:min(1060px,93%);margin:4vh auto}
 header,nav,section{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 header{font:600 13px monospace;border-bottom:1px solid #bdc9bc;padding-bottom:18px}header b::before{content:'▲ ';color:#f65b30}
-h1{font-size:clamp(34px,6vw,60px);letter-spacing:-.06em;margin:28px 0 14px}article{flex:1;min-width:140px;padding:22px;border-radius:15px;background:#123333;color:#fff}
+h1{font-size:clamp(34px,6vw,60px);letter-spacing:-.06em;margin:28px 0 14px}section{background:#123333;color:white;gap:0;border-radius:12px;padding:6px 0}
+article{flex:1;min-width:116px;padding:12px 20px;font-size:14px}
+aside{background:#fff1d2;border-left:4px solid #ca6813;padding:18px 22px;margin-top:18px;color:#673506}
+h2{font-size:21px;margin:0 0 4px;letter-spacing:-.03em;overflow-wrap:anywhere}
+p{margin:4px 0}summary{cursor:pointer;font-weight:650;margin-top:12px}
+summary:hover{text-decoration:underline}
+ol{padding-left:20px;margin-bottom:0}li{margin:6px 0}code{overflow-wrap:anywhere;font-size:14px}
+@media(max-width:600px){article{flex-basis:33%;padding:8px 12px}article strong{font-size:22px}aside{padding:14px}}
 strong{display:block;color:#dbfa86;font-size:30px;overflow-wrap:anywhere}nav{margin:26px 0 12px}
 input,select{padding:10px;font:inherit;border:1px solid #bdc9bc;border-radius:8px;max-width:100%}div{overflow:auto;background:white;border-radius:12px}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:left;padding:13px;border-bottom:1px solid #dde4de}td:nth-child(2){font-weight:700;color:#056047}tr.warn td:nth-child(2){color:#af3717}small{color:#516361}output{color:#34664f}
 </style>
 <main><header><b>RATTLE / FIREWALL</b><output>Connecting</output></header>
 <h1>Decision log</h1><section></section>
+<aside hidden>
+<h2 role="status"></h2>
+<p id="source"></p>
+<p>The tool may still be running or may already have finished. The grant spent quota. Avoid retries until you verify the result.</p>
+<details><summary>How to reconcile this ticket</summary>
+<ol>
+<li>Wait for active calls to finish and pause dispatches. Check <code>gateway.py status</code> on the same database.</li>
+<li>Match the original request to the upstream record. If the result is still unknown, keep it pending.</li>
+<li>Only after confirmation, run <code id="command"></code> in a trusted terminal. Replace OUTCOME with <code>success</code> or <code>failure</code> and REF with a nonsecret receipt ID. Use the same database and workflow options.</li>
+</ol></details>
+</aside>
 <nav><select aria-label="Filter by event"><option value="">All events</option><option>grant</option><option>deny</option><option>approve</option><option>success</option><option>failure</option><option>recover</option></select>
 <input placeholder="Ticket or rule" aria-label="Ticket or rule"><small>Last 100 events · Read only</small></nav>
 <div><table><thead><tr><th>Seq</th><th>Event</th><th>Ticket</th><th>Caller</th><th>Rule</th><th>Decision time · UTC</th></tr></thead><tbody></tbody></table></div></main>
@@ -35,12 +53,21 @@ async function refresh(){
   const res=await fetch('/events',{headers:{Authorization:'Bearer '+token}})
   if(!res.ok)throw Error()
   const data=await res.json(),cards=find('section')
+  const alert=find('aside'),pending=data.pending
+  if(!pending || alert.dataset.ticket!==pending.ticket) find('details').open=false
+  alert.hidden=!pending
+  if(pending){
+   alert.dataset.ticket=pending.ticket
+   find('h2').textContent='Ticket '+pending.ticket+' · Outcome unknown'
+   find('#source').textContent='Grant #'+pending.seq+' · Caller '+pending.caller+' · Awaiting receipt'
+   find('#command').textContent='gateway.py reconcile '+pending.ticket+' OUTCOME --reference REF'
+  }
   cards.replaceChildren()
   for(const [name,value] of Object.entries({Grants:data.totals.grant||0,Denials:data.totals.deny||0,Pending:data.state.pending,Private:data.state.personal,Shared:data.state.shared})){
    const card=item('article',name);card.append(item('strong',value));cards.append(card)
   }
   events=data.events;render();find('output').textContent='Live · '+data.cursor+' events'
- }catch{find('output').textContent='Offline · reopen the terminal link'}
+ }catch{find('aside').hidden=true;find('section').replaceChildren();events=[];render();find('output').textContent='Offline · reopen the terminal link'}
  setTimeout(refresh,4000)
 }
 find('input').oninput=render;find('select').onchange=render;refresh()
