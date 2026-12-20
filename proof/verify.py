@@ -9,6 +9,11 @@ from proof.mir import interpret
 from proof.source import evaluate
 
 COUNTS = dict(
+    audit=6,
+    delegation=11,
+    escalation=7,
+    transaction=8,
+    multiagent=12,
     retry=5,
     breaker=6,
     dedup=5,
@@ -54,7 +59,43 @@ def specification(name, a):
             (x - take, y - draw, ticket, take, draw, 1),
             (x, y, last, 0, 0, 0),
         )
-    if name == "retry":
+    if name == "audit":
+        ok, yes, no = z.And(y == x, rest[0] == y + 1), x + 1, x
+    elif name == "delegation":
+        right, expiry, child, now = rest
+        ok, yes, no = (
+            z.And(right > 0, right <= y, y <= x, now < child, child <= expiry),
+            right,
+            0,
+        )
+    elif name == "escalation":
+        ticket, approval = rest
+        ok, yes, no = (
+            z.And(ticket != 0, z.Implies(x >= y, approval == ticket)),
+            ticket,
+            0,
+        )
+    elif name == "transaction":
+        receipt, success = rest
+        ok, yes, no = (
+            z.And(receipt != 0, receipt == y, success == 1, x + 1 <= MAX),
+            x + 1,
+            x,
+        )
+    elif name == "multiagent":
+        actor, target, channel, route = rest
+        ok, yes, no = (
+            z.And(
+                z.Distinct(0, actor, target),
+                x == actor,
+                y == target,
+                route != 0,
+                channel == route,
+            ),
+            target,
+            0,
+        )
+    elif name == "retry":
         ok, yes, no = x + 1 <= y, x + 1, x
     elif name == "breaker":
         ok, yes, no = z.And(x + 1 <= y, rest[0] == 0), 1, rest[0]

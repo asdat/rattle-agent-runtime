@@ -1,4 +1,4 @@
-"""Require witnesses for ten independent policy regressions."""
+"""Require witnesses for fifteen independent policy regressions."""
 
 from pathlib import Path
 import z3 as z
@@ -6,6 +6,11 @@ from engine import FIELDS
 from proof.verify import bounds, same, source, specification
 
 mutants = {
+    "audit": ("ordinal - cursor == 1", "ordinal - cursor >= 1"),
+    "delegation": ("delegated <= owner && ", ""),
+    "escalation": ("risk < threshold", "risk <= threshold"),
+    "transaction": ("receipt == pending && ", ""),
+    "multiagent": ("sender != receiver && ", ""),
     "retry": ("attempts < maximum", "attempts <= maximum"),
     "breaker": (" && pending == 0", ""),
     "dedup": ("last < ticket", "last <= ticket"),

@@ -4,6 +4,11 @@ import subprocess
 from pathlib import Path
 
 FIELDS = {
+    "audit": "cursor prior ordinal".split(),
+    "delegation": "owner delegated requested expires until tick".split(),
+    "escalation": "risk threshold ticket approval".split(),
+    "transaction": "completed pending receipt success".split(),
+    "multiagent": "sender receiver caller peer channel route".split(),
     "retry": ["attempts", "maximum"],
     "breaker": ["failures", "threshold", "pending"],
     "dedup": ["last", "ticket"],
@@ -12,7 +17,17 @@ FIELDS = {
     "workflow": ["completed", "stage", "stages"],
     "quorum": ["ticket", "voter_a", "voter_b", "voter_c"],
     "firewall": ["label", "remote", "region", "permitted"],
-    "decision": ["retry_ok", "breaker_ok", "fresh", "secret_ok", "range_ok", "stage_ok", "votes_ok", "data_ok", "quota_ok"],
+    "decision": [
+        "retry_ok",
+        "breaker_ok",
+        "fresh",
+        "secret_ok",
+        "range_ok",
+        "stage_ok",
+        "votes_ok",
+        "data_ok",
+        "quota_ok",
+    ],
     "quota": ["personal", "shared", "last", "id", "cost", "ceiling"],
 }
 GATES = (
@@ -27,8 +42,33 @@ GATES = (
     "quota",
 )
 STATE = ["attempts", "failures", "pending", "last", "completed", "personal", "shared"]
-POLICY = ["maximum", "threshold", "recipient", "clearance", "resource", "capacity", "stages", "permitted", "ceiling"]
-REQUEST = ["ticket", "destination", "category", "target", "offset", "length", "stage", "voter_a", "voter_b", "voter_c", "label", "remote", "region", "cost"]
+POLICY = [
+    "maximum",
+    "threshold",
+    "recipient",
+    "clearance",
+    "resource",
+    "capacity",
+    "stages",
+    "permitted",
+    "ceiling",
+]
+REQUEST = [
+    "ticket",
+    "destination",
+    "category",
+    "target",
+    "offset",
+    "length",
+    "stage",
+    "voter_a",
+    "voter_b",
+    "voter_c",
+    "label",
+    "remote",
+    "region",
+    "cost",
+]
 MAX = 2**64 - 1
 
 

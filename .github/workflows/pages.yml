@@ -1,0 +1,31 @@
+name: Public playground
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['web/**','**/*.rt','engine.py','build.py','.github/workflows/pages.yml']
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: pages
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          rustup toolchain install 1.92.0 --profile minimal --target wasm32-unknown-unknown
+          export RUSTUP_TOOLCHAIN=1.92.0
+          python3 build.py
+          python3 web/build.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/site
+      - uses: actions/deploy-pages@v4
+        id: deploy

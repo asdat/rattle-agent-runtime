@@ -1,3 +1,18 @@
+audit_contracts UNSAT
+audit_mir UNSAT
+audit_exact UNSAT
+delegation_contracts UNSAT
+delegation_mir UNSAT
+delegation_exact UNSAT
+escalation_contracts UNSAT
+escalation_mir UNSAT
+escalation_exact UNSAT
+transaction_contracts UNSAT
+transaction_mir UNSAT
+transaction_exact UNSAT
+multiagent_contracts UNSAT
+multiagent_mir UNSAT
+multiagent_exact UNSAT
 retry_contracts UNSAT
 retry_mir UNSAT
 retry_exact UNSAT
@@ -39,6 +54,19 @@ no_replay UNSAT
 single_flight UNSAT
 failure_cutoff UNSAT
 next_stage UNSAT
+proxy_exact UNSAT
+proxy_atomic UNSAT
+proxy_human UNSAT
+proxy_no_escalation UNSAT
+proxy_route UNSAT
+proxy_receipt UNSAT
+audit_induction UNSAT
+audit_exhaustion UNSAT
+audit mutant detected
+delegation mutant detected
+escalation mutant detected
+transaction mutant detected
+multiagent mutant detected
 retry mutant detected
 breaker mutant detected
 dedup mutant detected

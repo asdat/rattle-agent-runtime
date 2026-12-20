@@ -15,7 +15,7 @@ def validate(record, fields):
         raise ValueError("expected unsigned 64-bit integers")
 
 
-def init(path, manifest):
+def init(path, manifest, proxy=None):
     validate(manifest["policy"], POLICY)
     state = dict.fromkeys(STATE, 0)
     state.update(personal=manifest["personal"], shared=manifest["shared"])
@@ -37,9 +37,22 @@ def init(path, manifest):
         )
         db.executemany("INSERT INTO requests VALUES (?,?)", rows)
 
+        if proxy is not None:
+            routes, command = proxy
+            db.execute(
+                "CREATE TABLE proxy(routes TEXT, command TEXT,initial TEXT,cursor INTEGER)"
+            )
+            db.execute(
+                "INSERT INTO proxy VALUES(?,?,?,0)",
+                (json.dumps(routes), json.dumps(command), json.dumps(state)),
+            )
+            db.execute(
+                "CREATE TABLE events(seq INTEGER PRIMARY KEY,kind TEXT,ticket TEXT,detail TEXT,state TEXT)"
+            )
+
 
 @contextmanager
-def transaction(path):
+def transaction(path, *, gateway=False):
     with (
         closing(
             sqlite3.connect(
@@ -49,6 +62,11 @@ def transaction(path):
         db,
     ):
         db.execute("BEGIN IMMEDIATE")
+        protected = db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='proxy'"
+        ).fetchone()
+        if bool(protected) != gateway:
+            raise ValueError("wrong workflow type")
         policy, state = map(json.loads, db.execute("SELECT * FROM workflow").fetchone())
         validate(state, STATE)
         validate(policy, POLICY)

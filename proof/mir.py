@@ -46,7 +46,9 @@ def interpret(name, args, size):
     header = "fn step(" + params + ") -> (" + ", ".join(["u64"] * size) + ") {"
     if text.count("fn ") != 1 or header not in text.splitlines():
         raise ValueError("unexpected MIR signature")
-    blocks = dict(re.findall(r"^    (bb\d+): \{\n(.*?)^    \}", text, re.MULTILINE | re.DOTALL))
+    blocks = dict(
+        re.findall(r"^    (bb\d+): \{\n(.*?)^    \}", text, re.MULTILINE | re.DOTALL)
+    )
     if len(blocks) != text.count(": {\n"):
         raise ValueError("unsupported MIR blocks")
     outputs, risks = [], []
