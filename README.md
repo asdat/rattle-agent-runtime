@@ -20,6 +20,8 @@ Share workflow decisions across PostgreSQL-backed instances. The team console se
 
 Preview the cost before dispatch, keep uncertain outcomes locked and reconcile a matching receipt. [Recovery guide](FIREWALL.md#uncertain-outcomes) · [Retry lab](RETRY.md) · [Verified recovery kernel](recovery/src/lib.rt)
 
+[Claude Code and Codex crash trials](CRASH_LAB.md) · In 16 paired runs the provider saved 12 reports. One client said a saved report had never been generated.
+
 Import a trusted MCP stdio profile, list tools, bind tickets in YAML and review decisions in the local dashboard. Use a fresh process for isolation or opt into session reuse for one trusted caller.
 
 [Operator guide](https://asdat.github.io/rattle-agent-runtime/guide.html) · [Benchmarks](BENCHMARKS.md) · [Download 0.5.0](https://github.com/asdat/rattle-agent-runtime/releases/tag/v0.5.0)

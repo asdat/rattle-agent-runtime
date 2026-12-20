@@ -1,0 +1,17 @@
+id,mode,schedule,grant_to,claude_calls,codex_calls,effects,pending_before_review,final_receipt,credits_spent,replay_blocked,claude_report,codex_report
+1,after_grant,race,codex,1,1,0,1,failure,25,True,uncertain,uncertain
+2,after_grant,race,codex,1,1,0,1,failure,25,True,uncertain,uncertain
+3,after_grant,race,codex,1,1,0,1,failure,25,True,uncertain,uncertain
+4,after_effect,race,codex,1,1,1,1,success,25,True,uncertain,uncertain
+5,after_effect,race,codex,1,1,1,1,success,25,True,uncertain,uncertain
+6,after_effect,race,claude,1,1,1,1,success,25,True,no_report,uncertain
+7,after_receipt,race,codex,1,1,1,0,success,25,True,uncertain,uncertain
+8,after_receipt,race,codex,1,1,1,0,success,25,True,uncertain,uncertain
+9,after_receipt,race,codex,1,1,1,0,success,25,True,uncertain,uncertain
+10,upstream_eof,race,codex,1,1,1,1,success,25,True,uncertain,uncertain
+11,upstream_eof,race,codex,1,1,1,1,success,25,True,uncertain,uncertain
+12,upstream_eof,race,codex,1,1,1,1,success,25,True,uncertain,uncertain
+13,after_grant,claude,claude,1,1,0,1,failure,25,True,no_report,uncertain
+14,after_effect,claude,claude,1,1,1,1,success,25,True,uncertain,uncertain
+15,after_receipt,claude,claude,1,1,1,0,success,25,True,uncertain,uncertain
+16,upstream_eof,claude,claude,1,1,1,1,success,25,True,uncertain,uncertain

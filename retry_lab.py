@@ -81,8 +81,8 @@ async def probe(folder, mode):
                 assert json.loads(r.content[0].text)["retryable"] is False
 
 
-def live(agent, folder, mode):
-    exe, *args = command(folder, mode)
+def client_command(agent, server, prompt=PROMPT):
+    exe, *args = server
     profile = {"command": exe, "args": args}
     if agent == "claude":
         cmd = [
@@ -99,7 +99,7 @@ def live(agent, folder, mode):
             "--max-turns",
             "5",
             "--",
-            PROMPT,
+            prompt,
         ]
     else:
         cmd = [
@@ -117,8 +117,13 @@ def live(agent, folder, mode):
             "mcp_servers.lab.args=" + json.dumps(args),
             "-c",
             'mcp_servers.lab.default_tools_approval_mode="approve"',
-            PROMPT,
+            prompt,
         ]
+    return cmd
+
+
+def live(agent, folder, mode):
+    cmd = client_command(agent, command(folder, mode))
     run = subprocess.run(cmd, cwd=folder, timeout=120, capture_output=True, text=True)
     data = results(folder, mode)
     data.update(agent=agent, exit=run.returncode)

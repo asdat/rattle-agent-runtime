@@ -5,3 +5,4 @@ __pycache__/
 /sdk/build/
 /sdk/dist/
 /sdk/*.egg-info/
+/.omc/

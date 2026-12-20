@@ -2,6 +2,8 @@
 
 The fixture creates a local marker for a simulated report and then returns an unknown outcome, sets the MCP isError flag or disconnects. The prompt asks for one report using only dispatch_ticket. There is no billing API. This is a separate synthetic server. The [gateway crash tests](tests/test_recovery.py) exercise the actual proxy and ledger.
 
+See the [paired crash trials](CRASH_LAB.md) for concurrent Claude Code and Codex calls through the real proxy with an independent record of every provider effect.
+
 Run after installation. The probe is deterministic and offline. The live option sends the synthetic prompt to an authenticated CLI and can consume plan quota. Run it in an isolated environment without unrelated client integrations.
 
 ```sh
