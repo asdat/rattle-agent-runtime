@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rattle · Admission lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142c2b;background:#f6f5ee;font:16px/1.5 system-ui,sans-serif}
+main{width:min(1040px,92%);margin:3vh auto}header,section,label,li,footer{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header,footer{padding:18px 0;border-bottom:1px solid #bec7bd}b,output,footer,small{font:600 13px ui-monospace,monospace;letter-spacing:.04em}
+header b:before{content:'▲';color:#ff633b;margin-right:10px}h1{font-size:clamp(34px,5vw,62px);letter-spacing:-.06em;line-height:1;margin:38px 0 12px}
+p{margin:0 0 30px;color:#49615d}section{align-items:stretch;gap:22px}
+article{flex:1;background:white;border:1px solid #ccd4cc;padding:26px;border-radius:16px}
+h2{font-size:22px;margin:0 0 18px;letter-spacing:-.04em}input{width:80px;text-align:right}input,select,button{font:inherit;padding:5px 9px;border:1px solid #9eaead;border-radius:7px;background:white;color:inherit}
+label{margin-top:11px;font-size:15px}select{max-width:65%}button{cursor:pointer;background:#e6f4a8;border:0;padding:10px 20px;font-weight:600;margin-top:22px}
+article+article{background:#102e2e;color:white}output{color:#dafa88}output.bad{color:#ff9b80}
+li{border-top:1px solid #355050;padding:6px 0;font-size:15px}ul{padding:0;margin-bottom:0}footer{margin-top:12px;line-height:1.6}a{color:inherit}
+@media(max-width:720px){section,footer{flex-direction:column}article{padding:18px}header b,small{font-size:11px}}
+</style>
+<main><header><b>RATTLE / AGENT RUNTIME</b><small>01 &nbsp; LOCAL SIMULATOR</small></header>
+<h1>Would this call pass?</h1>
+<p>Change a request to test nine rules. Every simulation starts fresh and leaves stored tickets untouched.</p>
+<section><article><h2>Request #2</h2>
+<form id="inputs">
+<label>External model<select name="label"><option value="0">Public data</option><option value="1">Internal data</option><option value="2">Restricted data</option></select></label>
+<label>Secret level · max 1<input name="category" type="number" value="0"></label>
+<label>Byte length · 4,032 free<input name="length" type="number" value="128"></label>
+<label>Stage · next 1<input name="stage" type="number" value="1"></label>
+<label>Votes for #2<select name="voter_b"><option value="2">2 of 3</option><option value="0">1 of 3</option></select></label>
+<label>Cost · 150 available<input name="cost" type="number" value="25"></label>
+<label>Prior attempts · max 3<input name="attempts" type="number" value="0"></label>
+<label>Recent failures · limit 2<input name="failures" type="number" value="0"></label>
+<label>Last admitted ticket<input name="last" type="number" value="0"></label>
+<button type="reset">Reset example</button></form></article>
+<article aria-live="polite"><output id="result">CHECKING</output><h2 id="summary"></h2><ul id="rules"></ul>
+<footer id="balance"></footer></article></section>
+<footer>Rattle Agent Runtime · Apache 2.0 <a href="https://github.com/asdat/rattle-agent-runtime">Inspect the proofs ↗</a></footer></main>
+<script>
+const form=document.querySelector('form'), result=document.querySelector('#result'), summary=document.querySelector('#summary'), rules=document.querySelector('#rules'), balance=document.querySelector('#balance')
+const names={retry:'Retry Guard',breaker:'Circuit Breaker',dedup:'Idempotency',secret:'Secret Guard',sandbox:'Sandbox',workflow:'Workflow',quorum:'Consensus',firewall:'Data Firewall',quota:'Quota Pool'}
+let version=0
+async function refresh(){
+ const mine=++version
+ const data={state:{attempts:0,failures:0,pending:0,last:0,completed:0,personal:100,shared:50},policy:{"maximum":3,"threshold":2,"recipient":7,"clearance":1,"resource":42,"capacity":4096,"stages":2,"permitted":1,"ceiling":50},request:{"ticket":2,"destination":7,"category":0,"target":42,"offset":64,"length":128,"stage":1,"voter_a":2,"voter_b":2,"voter_c":0,"label":0,"remote":1,"region":1,"cost":25}}
+ result.textContent='CHECKING';summary.textContent='';rules.replaceChildren();balance.textContent=''
+ try{
+  for(const [key,value] of new FormData(form)){
+    if(!/^\d+$/.test(value)||!Number.isSafeInteger(+value))throw Error('Use whole numbers from 0 to 2⁵³ − 1.')
+    const group=key in data.state?data.state:data.request
+    group[key]=+value
+  }
+  const response=await fetch('/simulate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+  if(!response.ok)throw Error('Simulation unavailable')
+  const {allowed,after,gates}=await response.json()
+  if(mine!==version)return
+  result.textContent=allowed?'✓ ALLOW':'× DENY';result.className=allowed?'':'bad'
+  summary.textContent=allowed?'All nine rules passed':'No balance change'
+  for(const [key,value] of Object.entries(gates)){
+   const row=document.createElement('li'),flag=document.createElement('output')
+   row.textContent=names[key];flag.textContent=value?'PASS':'BLOCK';flag.className=value?'':'bad'
+   row.append(flag);rules.append(row)
+  }
+  balance.textContent='Private 100 → '+after.personal+'  ·  Shared 50 → '+after.shared
+ }catch(err){if(mine===version){result.textContent='UNAVAILABLE';summary.textContent=err.message}}
+}
+form.oninput=refresh;form.onreset=()=>queueMicrotask(refresh);form.onsubmit=e=>e.preventDefault();refresh()
+</script></html>

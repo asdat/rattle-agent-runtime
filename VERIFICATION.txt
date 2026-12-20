@@ -1,0 +1,51 @@
+retry_contracts UNSAT
+retry_mir UNSAT
+retry_exact UNSAT
+breaker_contracts UNSAT
+breaker_mir UNSAT
+breaker_exact UNSAT
+dedup_contracts UNSAT
+dedup_mir UNSAT
+dedup_exact UNSAT
+secret_contracts UNSAT
+secret_mir UNSAT
+secret_exact UNSAT
+sandbox_contracts UNSAT
+sandbox_mir UNSAT
+sandbox_exact UNSAT
+workflow_contracts UNSAT
+workflow_mir UNSAT
+workflow_exact UNSAT
+quorum_contracts UNSAT
+quorum_mir UNSAT
+quorum_exact UNSAT
+firewall_contracts UNSAT
+firewall_mir UNSAT
+firewall_exact UNSAT
+decision_contracts UNSAT
+decision_mir UNSAT
+decision_exact UNSAT
+quota_contracts UNSAT
+quota_mir UNSAT
+quota_exact UNSAT
+replay_induction UNSAT
+stage_bound UNSAT
+joint_admission UNSAT
+atomic_denial UNSAT
+atomic_commit UNSAT
+receipt_binding UNSAT
+settlement UNSAT
+no_replay UNSAT
+single_flight UNSAT
+failure_cutoff UNSAT
+next_stage UNSAT
+retry mutant detected
+breaker mutant detected
+dedup mutant detected
+secret mutant detected
+sandbox mutant detected
+workflow mutant detected
+quorum mutant detected
+firewall mutant detected
+quota mutant detected
+decision mutant detected

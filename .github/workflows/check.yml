@@ -1,0 +1,38 @@
+name: Composition and adapters
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      RUSTUP_TOOLCHAIN: 1.92.0
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: |
+          rustup toolchain install 1.92.0 --profile minimal
+          python -m pip install -r requirements.txt
+          npm install --prefix build/js --ignore-scripts typescript@5.9.3
+      - name: Verify contracts, composition, mutations and real clients
+        shell: bash
+        run: |
+          export PATH="$PWD/build/js/node_modules/.bin:$PATH"
+          ./check.sh | tee results.txt
+          diff -u VERIFICATION.txt results.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: proof-evidence
+          path: |
+            results.txt
+            build/*.mir
+            build/*.smt2
+            build/*.witness

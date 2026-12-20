@@ -1,0 +1,4 @@
+mcp==2.4.0
+langchain-core==1.9.5
+openai-agents==0.28.0
+z3-solver==4.15.4.0
