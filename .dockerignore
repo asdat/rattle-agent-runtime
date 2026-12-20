@@ -9,3 +9,7 @@
 !web/index.html
 !examples/policy.yaml
 !web/dashboard.html
+!team/*.py
+!team/*.sql
+!team/requirements.txt
+!web/team.html

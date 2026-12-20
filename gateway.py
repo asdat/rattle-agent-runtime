@@ -64,7 +64,11 @@ def setup(path, manifest, command):
             or not isinstance(item["arguments"], dict)
         ):
             raise ValueError("invalid route")
-    if not command or not Path(command[0]).is_absolute():
+    if command and command[0] == "mcp+http":
+        from config_io import validate_remote
+
+        validate_remote(command)
+    elif not command or not Path(command[0]).is_absolute():
         raise ValueError("use an absolute upstream command")
     init(path, manifest, proxy=(routes, command))
 
@@ -349,9 +353,9 @@ async def dispatch(path, ticket, caller, command, session=None):
 
 
 async def _dispatch(path, ticket, caller, command, session):
-    from mcp import ClientSession, StdioServerParameters
-    from mcp.client.stdio import stdio_client
     from mcp.types import CallToolResult
+
+    from config_io import connect
 
     try:
         item, blocked, pending = _authorize(
@@ -377,14 +381,8 @@ async def _dispatch(path, ticket, caller, command, session):
     try:
         async with asyncio.timeout(30):
             if session is None:
-                async with stdio_client(
-                    StdioServerParameters(command=command[0], args=command[1:])
-                ) as streams:
-                    async with ClientSession(*streams) as upstream:
-                        await upstream.initialize()
-                        result = await upstream.call_tool(
-                            item["tool"], item["arguments"]
-                        )
+                async with connect(command) as upstream:
+                    result = await upstream.call_tool(item["tool"], item["arguments"])
             else:
                 result = await session.call_tool(item["tool"], item["arguments"])
             if not isinstance(result, CallToolResult):
@@ -421,9 +419,9 @@ def status(path):
 def serve(path, caller, command, reuse=False):
     from contextlib import asynccontextmanager
 
-    from mcp import ClientSession, StdioServerParameters
-    from mcp.client.stdio import stdio_client
     from mcp.server.mcpserver import MCPServer
+
+    from config_io import connect
 
     shared = []
 
@@ -435,16 +433,12 @@ def serve(path, caller, command, reuse=False):
                 != command
             ):
                 raise ValueError("wrong upstream")
-        async with stdio_client(
-            StdioServerParameters(command=command[0], args=command[1:])
-        ) as streams:
-            async with ClientSession(*streams) as client:
-                await client.initialize()
-                shared.append(client)
-                try:
-                    yield {}
-                finally:
-                    shared.clear()
+        async with connect(command) as client:
+            shared.append(client)
+            try:
+                yield {}
+            finally:
+                shared.clear()
 
     app = MCPServer("Rattle Agent Firewall", lifespan=connected if reuse else None)
 
@@ -468,7 +462,7 @@ if __name__ == "__main__":
         help="Trusted JSON array with absolute executable and arguments",
     )
     parser.add_argument(
-        "--profile", help="Named stdio server from a trusted MCP configuration"
+        "--profile", help="Named stdio or HTTP server from a trusted MCP configuration"
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init").add_argument("manifest", type=Path)

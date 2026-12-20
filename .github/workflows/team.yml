@@ -1,0 +1,44 @@
+name: Team integration
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local_fixture
+          POSTGRES_DB: lab
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d lab"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      RATTLE_TEST_DATABASE_URL: postgresql://postgres:local_fixture@127.0.0.1:5432/lab
+      RUSTUP_TOOLCHAIN: 1.92.0
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Install runtime and browser
+        run: |
+          rustup toolchain install 1.92.0 --profile minimal
+          python -m pip install -r team/requirements.txt mcp==2.4.0
+          python build.py
+          npm install --ignore-scripts playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Check shared decisions, worker and operator UI
+        run: |
+          python -m unittest -v tests.test_team tests.test_team_worker tests.test_ops
+          node tests/team-console.cjs
+          python -m tests.team_live

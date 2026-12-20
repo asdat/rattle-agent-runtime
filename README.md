@@ -6,13 +6,17 @@ An AI agent asks to spend 25 credits on a tool call. Two reviewers approved it. 
 
 This local reference runtime combines eight Rattle libraries with [Quota Pool](quota/src/lib.rt). A trusted operator defines a finite workflow in a manifest. The agent can submit only a ticket number. The runtime decides whether to authorize one dispatch. Your host performs the operation and records the outcome.
 
-## Rattle Agent Firewall 0.4
+## Team service 0.5
+
+Share workflow decisions across PostgreSQL-backed instances. The team console separates operators, agents and auditors. Workers can call bound stdio and Streamable HTTP tools. [Set up a team](team/README.md) · [Integration checks](https://github.com/asdat/rattle-agent-runtime/actions/workflows/team.yml)
+
+## Recovery and preview
 
 Preview the cost before dispatch, keep uncertain outcomes locked and reconcile a matching receipt. [Recovery guide](FIREWALL.md#uncertain-outcomes) · [Retry lab](RETRY.md) · [Verified recovery kernel](recovery/src/lib.rt)
 
 Import a trusted MCP stdio profile, list tools, bind tickets in YAML and review decisions in the local dashboard. Use a fresh process for isolation or opt into session reuse for one trusted caller.
 
-[Operator guide](https://asdat.github.io/rattle-agent-runtime/guide.html) · [Benchmarks](BENCHMARKS.md) · [Download 0.4.0](https://github.com/asdat/rattle-agent-runtime/releases/tag/v0.4.0)
+[Operator guide](https://asdat.github.io/rattle-agent-runtime/guide.html) · [Benchmarks](BENCHMARKS.md) · [Download 0.5.0](https://github.com/asdat/rattle-agent-runtime/releases/tag/v0.5.0)
 
 ![Local decision dashboard with sample tickets](examples/dashboard.png)
 

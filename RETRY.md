@@ -16,3 +16,5 @@ done
 The counter measures invocations received by the fixture. A client can retry against a dead connection without reaching the server. An effect marker is created at most once by construction. The experiment cannot establish delivery guarantees.
 
 On macOS, one trial each with Claude Code 2.1.212 and Codex CLI 0.173.0 yielded one received call per client for both structured and isError replies. Both replies explicitly set retryable to false. On a dropped connection a client incorrectly reported that no report was produced after the fixture had already written the marker. Never infer provider state from an agent summary. CLI defaults, models, permissions and prompts can change the results. No general retry rate is implied.
+
+In a second disconnect run the fixture received two calls from Claude Code and one from Codex. Both sessions created one effect each. Claude reported no report was generated. Codex described the result as unconfirmed. This single paired observation motivates the unknown state and is too small to compare model quality.

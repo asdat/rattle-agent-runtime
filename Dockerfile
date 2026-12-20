@@ -8,11 +8,14 @@ FROM python:3.13-slim
 LABEL org.opencontainers.image.source="https://github.com/asdat/rattle-agent-runtime"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 WORKDIR /app
-RUN pip install --no-cache-dir mcp==2.4.0 PyYAML==6.0.5 && mkdir /data && chown 10001:10001 /data
+COPY team/requirements.txt /tmp/team.txt
+RUN pip install -r /tmp/team.txt --no-cache-dir mcp==2.4.0 PyYAML==6.0.5 && mkdir /data && chown 10001:10001 /data
 COPY --from=compiler /src/build/rules ./build/rules
 COPY engine.py server.py store.py gateway.py dashboard.py config_io.py LICENSE ./
+COPY team ./team
+COPY team_ops.py ./
 COPY examples ./examples
-COPY web/index.html web/dashboard.html ./web/
+COPY web/index.html web/team.html web/dashboard.html ./web/
 USER 10001:10001
 ENV PYTHONDONTWRITEBYTECODE=1
 ENTRYPOINT ["python","gateway.py","--db","/data/firewall.db"]

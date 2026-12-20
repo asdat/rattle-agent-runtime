@@ -1,6 +1,6 @@
 # Rattle Agent Firewall
 
-[Playground](https://asdat.github.io/rattle-agent-runtime/) · [Failure walkthrough](ARTICLE.md) · [Release](https://github.com/asdat/rattle-agent-runtime/releases/tag/v0.4.0)
+[Playground](https://asdat.github.io/rattle-agent-runtime/) · [Failure walkthrough](ARTICLE.md) · [Release](https://github.com/asdat/rattle-agent-runtime/releases/tag/v0.5.0)
 
 This local stdio proxy exposes **dispatch_ticket**. Each decimal ID selects an immutable action on one trusted upstream MCP server. The demo server formats report titles. No model key is required. The existing [HTTP and MCP admission clients](INTEGRATION.md) remain available for separate workflows. Their databases cannot be used interchangeably.
 
@@ -28,10 +28,10 @@ Retry ticket 5. The client should now receive REPORT / STAGE 2. Inspect or repla
 
 ## Run with Docker
 
-Load the Linux amd64 image from the release using `docker load -i firewall-linux-amd64.tar.gz` or build locally with `docker build -t ghcr.io/asdat/rattle-agent-runtime:v0.4.0 .`. Keep the same persistent volume across sessions.
+Load the Linux amd64 image from the release using `docker load -i firewall-linux-amd64.tar.gz` or build locally with `docker build -t ghcr.io/asdat/rattle-agent-runtime:v0.5.0 .`. Keep the same persistent volume across sessions.
 
 ```sh
-image=ghcr.io/asdat/rattle-agent-runtime:v0.4.0
+image=ghcr.io/asdat/rattle-agent-runtime:v0.5.0
 docker run --rm -v rattle-demo:/data "$image" init examples/firewall.json
 docker run --rm -i -v rattle-demo:/data "$image" serve 10
 ```
@@ -48,6 +48,8 @@ Create a trusted JSON file with an argv array such as `["/opt/tools/bin/python",
 ```
 
 The host binds the authenticated caller ID when starting the process. One upstream stdio session is created per granted call. Only text output is forwarded. Use synchronous tools with explicit completion semantics. Treat returned text as untrusted.
+
+For Streamable HTTP see [HTTP tools](team/README.md#http-tools-and-monitoring).
 
 ## Import a profile and review decisions
 

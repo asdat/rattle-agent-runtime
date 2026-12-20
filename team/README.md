@@ -81,3 +81,17 @@ Run integration tests with a separate disposable database. They create named tes
 ```sh
 RATTLE_TEST_DATABASE_URL='dbname=rattle_team_test' python -m unittest -v tests.test_team tests.test_team_worker
 ```
+
+## HTTP tools and monitoring
+
+A trusted named server can also use Streamable HTTP. Use a protected operator file with an entry such as the following.
+
+```json
+{"mcpServers":{"reports":{"type":"http","url":"https://reports.example.org/mcp","token_file":"/run/secrets/reports"}}}
+```
+
+Pass `--upstream local/mcp.json --profile reports` to team initialization or the local gateway. Keep the bearer secret in a private file readable only by the worker account. Only the path and endpoint are stored in the binding. Use an operator-controlled HTTPS endpoint without embedded credentials or query. Plain HTTP is limited to loopback IPs without a token. HTTP redirects and environment proxies are disabled. Keep outbound networking restricted at deployment.
+
+Scrape /metrics with an auditor token for Prometheus counts by workflow and event kind, spend in credits, pending and unknown states. Large u64 values may lose precision in Prometheus. Refer to the ledger for exact values.
+
+For optional alerts, run one instance of `python team_ops.py slack --db local/slack.db` or `python team_ops.py telegram --db local/telegram.db` periodically with RATTLE_ORIGIN (HTTPS origin, no trailing slash) and RATTLE_AUDITOR_TOKEN. Supply SLACK_WEBHOOK_URL or TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID through private secret storage. Each new cursor starts at event zero. A crash after delivery may duplicate an alert. Never place secrets in workflow names. Only workflow, ticket, sequence and event type leave the host. Review escalations and confirm decisions in the authenticated console. There is no inbound command handling in 0.5.
