@@ -33,8 +33,10 @@ cd rattle-agent-runtime
 <pre>.venv/bin/python gateway.py inspect 5
 .venv/bin/python gateway.py approve 5</pre>
 <p>Request ticket 5 again, then inspect the receipt in the dashboard. For your own server, use the <a href="https://github.com/asdat/rattle-agent-runtime/blob/main/examples/policy.yaml">example YAML</a> and <a href="https://github.com/asdat/rattle-agent-runtime/blob/main/FIREWALL.md">integration guide</a>. Keep the database, operator shell and direct upstream access outside the agent’s reach.</p>
+<h2>Investigate an uncertain result</h2>
+<p>Run <code>.venv/bin/python gateway.py status</code> and check the original operation before considering a retry. The <a href="./team-guide.html">team console guide</a> shows the shared review workflow.</p>
 <h2 id="proofs">Inspect the evidence</h2>
-<section><article><strong>64 checks</strong><p>Inspect <a href="https://github.com/asdat/rattle-agent-runtime/blob/main/proof/proxy.py">Z3 queries</a> for decision and state properties. Authentication, storage and remote effects remain host responsibilities.</p></article>
+<section><article><strong>70 checks</strong><p>Inspect <a href="https://github.com/asdat/rattle-agent-runtime/blob/main/proof/proxy.py">Z3 queries</a> for decision and state properties. Authentication, storage and remote effects remain host responsibilities.</p></article>
 <article><strong>9.9 ms median</strong><p>Thirty sequential calls with session reuse on a Linux CI runner, using the local formatter. See <a href="https://github.com/asdat/rattle-agent-runtime/blob/main/BENCHMARKS.md">both workloads and memory results</a>.</p></article>
 <article><strong>Payment Guard</strong><p>Explore a separate <a href="https://github.com/asdat/rattle-payment-guard">offline simulator</a> for dual review, risk thresholds and spending limits. No money moves.</p></article></section>
 <footer>Apache 2.0 · Research release <a href="https://github.com/asdat/awesome-rattle">All projects ↗</a></footer></main></html>

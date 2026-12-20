@@ -94,3 +94,6 @@ html = html.replace(
 (site / "index.html").write_text(html.replace("WASM PLAYGROUND",'<a href="./guide.html">Operator guide ↗</a>'))
 
 (site / "guide.html").write_bytes((root / "web/guide.html").read_bytes())
+
+for asset in ("team-guide.html", "team-preview.png"):
+    (site / asset).write_bytes((root / "web" / asset).read_bytes())

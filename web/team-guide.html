@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rattle Agent Firewall · Team workflows</title>
+<meta name="description" content="Review MCP tool calls, shared quotas and uncertain outcomes in the self-hosted Rattle team console.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#123735;background:#f6f6f0;font:17px/1.6 system-ui,sans-serif}
+nav,header,section,footer{width:min(92%,1320px);margin:auto}
+nav,footer{display:flex;align-items:center;gap:24px;padding:24px 0;flex-wrap:wrap}
+nav strong{margin-right:auto;letter-spacing:.04em}
+nav strong:before{content:'▲ ';color:#f65b30}
+nav,small,footer,dt{font:600 14px/1.4 ui-monospace,monospace}
+a{color:inherit;text-underline-offset:5px;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+.accent{background:#123735;color:white}
+header{display:grid;grid-template-columns:4fr 6fr;align-items:center;gap:5%;padding:64px 0}
+small{color:#d8f791;letter-spacing:.045em}
+h1,h2{letter-spacing:-.055em;line-height:1.04;text-wrap:balance}
+h1{font-size:clamp(42px,4.7vw,72px);margin:18px 0 22px}
+p{margin:0 0 22px;max-width:65ch}
+header p{color:#e0eae4}
+.cta{display:inline-block;padding:13px 22px;background:#d8f791;color:#123735;font-weight:650;text-decoration:none;border-radius:8px;transition:background .16s}
+.cta:hover{background:#f1ffc3}
+figure{margin:0;min-width:0}
+figure > a{display:block}
+img{display:block;width:100%;height:auto;border-radius:9px;border:1px solid #6f8883}
+figcaption{font-size:14px;color:#cadad3;margin-top:12px}
+section{display:grid;grid-template-columns:4fr 6fr;gap:5%;padding:68px 0;border-bottom:1px solid #bdcbc4}
+h2{font-size:clamp(34px,3.8vw,52px);margin:0}
+dl{margin:0}
+dt{color:#046450;text-transform:uppercase;letter-spacing:.04em}
+dd{margin:6px 0 24px}
+dd:last-child{margin-bottom:0}
+footer{padding-bottom:40px}
+@media(max-width:850px){
+ nav,footer{gap:16px;font-size:13px}
+ nav strong{width:100%}
+ header,section{grid-template-columns:100%;gap:30px;padding:40px 0}
+}
+@media(prefers-reduced-motion:no-preference){
+ figure{animation:appear .38s ease-out}
+ @keyframes appear{from{opacity:0;transform:translateY(12px)}}
+}
+</style>
+<nav aria-label="Rattle"><strong>RATTLE / FIREWALL</strong><a href="./">Playground</a><a href="./guide.html">Local guide</a><a href="https://github.com/asdat/rattle-agent-runtime">GitHub</a></nav>
+<div class="accent"><header>
+<div>
+<small>TEAM CONSOLE · v1.0.0-rc.1</small>
+<h1>Did the agent already spend those credits?</h1>
+<p>When an MCP tool stops replying, the charge can still stand. Find the original ticket, check the provider’s record and settle the outcome without sending the request again.</p>
+<a class="cta" href="https://github.com/asdat/rattle-agent-runtime/tree/v1.0.0-rc.1/team#run-locally">Set up a private console →</a>
+</div>
+<figure>
+<a href="./team-preview.png"><img src="./team-preview.png" width="1280" height="910" alt="Team console showing two workflows and ticket 2 with an unknown outcome after 25 credits were spent"></a>
+<figcaption>Sample data · <a href="./team-preview.png">View full screenshot</a></figcaption>
+</figure>
+</header></div>
+<section>
+<h2>Try a two-stage workflow</h2>
+<dl>
+<dt>01 / Start locally</dt>
+<dd>Use Python 3.12, Rust 1.92.0 and a private PostgreSQL 16 database. The <a href="https://github.com/asdat/rattle-agent-runtime/tree/v1.0.0-rc.1/team#run-locally">setup guide</a> creates separate agent, operator and auditor identities.</dd>
+<dt>02 / Run the agent</dt>
+<dd>Send ticket 2 to the <a href="https://github.com/asdat/rattle-agent-runtime/tree/v1.0.0-rc.1/team#try-a-worker-bound-ticket">report worker</a>. After success, repeat the ticket and inspect the denial in the decision log.</dd>
+<dt>03 / Review a request</dt>
+<dd>As the operator, check the tool and arguments for ticket 5. Approve that ticket and run the worker again. Switch to an auditor token to inspect the read-only view.</dd>
+</dl>
+</section>
+<section>
+<h2>What the proofs cover</h2>
+<div>
+<p>Formal checks cover the decision rules and receipt transitions. For instance, advancing a stage requires a successful receipt for the pending ticket.</p>
+<p>The deployment still depends on authentication, PostgreSQL and the external tool. A missing reply leaves the result uncertain. Stop the original worker and verify the external effect before settling a receipt.</p>
+<a href="https://github.com/asdat/rattle-agent-runtime/tree/v1.0.0-rc.1/team#deployment-and-verification-boundary">Review deployment assumptions</a>
+</div>
+</section>
+<footer><a href="https://github.com/asdat/rattle-agent-runtime/tree/v1.0.0-rc.1/team#http-contract">HTTP API</a><a href="https://github.com/asdat/rattle-agent-runtime/releases/tag/v1.0.0-rc.1">Release candidate</a><a href="https://github.com/asdat/rattle-agent-runtime/actions">CI results</a><a href="https://github.com/asdat/rattle-agent-runtime/blob/main/LICENSE">Apache 2.0</a></footer>
+</html>
