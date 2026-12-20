@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 from config_io import load, validate_remote
+from team import receipts
 
 
 def sha(value):
@@ -68,7 +69,15 @@ def snapshot(bundle):
         ):
             raise ValueError("expected request list and route map")
         for route in manifest["routes"].values():
-            exact(route, ["tool", "arguments", "context"])
+            exact(
+                route,
+                ["tool", "arguments", "context"]
+                + (
+                    ["receipt"]
+                    if isinstance(route, dict) and "receipt" in route
+                    else []
+                ),
+            )
         initial_state(manifest)
         command = None
         if entry["mode"] == "worker":
@@ -78,6 +87,7 @@ def snapshot(bundle):
             validate_remote(command)
         elif entry["mode"] != "decision":
             raise ValueError("explicit decision or worker mode required")
+        receipts.validate(manifest["routes"], command is not None)
         rows.append(pinned(name, manifest, command))
     return {"version": 1, "workflows": rows}
 

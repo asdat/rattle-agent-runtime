@@ -308,7 +308,9 @@ function select(w){
   if(data.role==='operator'){
    const buttons=el('div','')
    buttons.className='row'
-   for(const kind of ['success','failure'])buttons.append(action('Record '+kind,()=>review(w,kind,w.state.last)))
+   const lookup=w.tickets.find(t=>t.ticket===w.state.last)?.requires_lookup
+   if(lookup)panel.append(el('p','Success requires a provider lookup. Use python -m team.receipts on a trusted worker host. Never infer failure from missing evidence.'))
+   for(const kind of (lookup?['failure']:['success','failure']))buttons.append(action('Record '+kind,()=>review(w,kind,w.state.last)))
    panel.append(buttons)
   }
  }

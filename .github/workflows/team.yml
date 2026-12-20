@@ -39,7 +39,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Check shared decisions, worker and operator UI
         run: |
-          python -m unittest -v tests.test_team tests.test_team_worker tests.test_ops tests.test_operations tests.test_policy tests.test_telemetry tests.test_approvals
+          python -m unittest -v tests.test_team tests.test_team_worker tests.test_team_receipts tests.test_ops tests.test_operations tests.test_policy tests.test_telemetry tests.test_approvals
           node tests/team-console.cjs
           python -m tests.team_live
       - name: Restore duplicate-burst snapshot into a second isolated database

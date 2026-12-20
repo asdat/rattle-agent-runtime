@@ -10,7 +10,7 @@ Use the [team environment](README.md) with its Python dependencies and an operat
 python -m team.policy plan examples/policy-bundle.json
 ```
 
-The [example](../examples/policy-bundle.json) creates two decision-only workflows. Review every source manifest, tool argument, caller, budget and route. Relative manifest paths must resolve inside the bundle directory. The plan summarizes each workflow and omits tool arguments. Record its full lowercase digest in an independently reviewed change request.
+The [example](../examples/policy-bundle.json) creates two decision-only workflows. Review every source manifest, tool argument, caller, budget and route, including any [provider receipt binding](RECEIPTS.md). Relative manifest paths must resolve inside the bundle directory. The plan summarizes each workflow and omits tool arguments. Record its full lowercase digest in an independently reviewed change request.
 
 The SHA-256 digest covers format version 1 and the sorted workflow names, parsed manifests and worker bindings. Each parsed manifest also gets its own SHA-256. Whitespace, file names and map order do not affect the digest. List order matters. Token file paths are included, token contents are excluded. The digest does not identify a reviewer or pin a remote server's implementation.
 

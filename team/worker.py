@@ -8,6 +8,7 @@ import os
 
 import config_io
 from team.ledger import Conflict, check_name, connect, execute
+from team.receipts import confirm
 from team.service import credentials
 
 
@@ -28,12 +29,15 @@ async def dispatch(dsn, identities, token, name, ticket):
         ).fetchone()["ok"]:
             raise Conflict("worker in flight")
 
-        def record(action):
-            return execute(dsn, name, "worker", caller, action, {"ticket": ticket})
+        def record(action, **evidence):
+            return execute(
+                dsn, name, "worker", caller, action, {"ticket": ticket}, **evidence
+            )
 
         grant = record("admit")
         if not grant["allowed"]:
             return grant
+        evidence = {}
         try:
             async with asyncio.timeout(30):
                 async with config_io.connect(grant["command"]) as upstream:
@@ -44,10 +48,14 @@ async def dispatch(dsn, identities, token, name, ticket):
                         or result.result_type != "complete"
                     ):
                         raise ValueError("ambiguous response")
+                    if "receipt" in grant:
+                        evidence["receipt"] = await confirm(
+                            upstream, grant["receipt"], grant["arguments"]
+                        )
                     content = [c.text for c in result.content if c.type == "text"]
         except Exception:  # noqa: BLE001 - ambiguous after grant, never retry
             return record("unknown")
-        return {**record("success"), "content": content}
+        return {**record("success", **evidence), "content": content}
 
 
 def main():

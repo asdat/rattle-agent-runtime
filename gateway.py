@@ -57,6 +57,8 @@ def setup(path, manifest, command):
     if set(routes) != {str(r["ticket"]) for r in manifest["requests"]}:
         raise ValueError("each ticket requires an exact route")
     for item in routes.values():
+        if "receipt" in item:
+            raise ValueError("Receipt bindings require a team worker")
         validate(item["context"], CONTEXT)
         if (
             not isinstance(item["tool"], str)

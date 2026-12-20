@@ -12,6 +12,7 @@ from engine import POLICY, REQUEST, STATE, concrete
 from gateway import CONTEXT, gate, outcome
 from server import parse_ticket
 from store import validate
+from team import receipts
 
 
 class Conflict(Exception):
@@ -60,6 +61,7 @@ def initial_state(manifest):
 def initialize(dsn, name, manifest, command=None):
     check_name(name)
     state = initial_state(manifest)
+    receipts.validate(manifest["routes"], command is not None)
     with connect(dsn) as db:
         db.execute(Path(__file__).with_name("schema.sql").read_text())
         db.execute(
@@ -73,7 +75,7 @@ def initialize(dsn, name, manifest, command=None):
         )
 
 
-def execute(dsn, name, role, caller, action, body):
+def execute(dsn, name, role, caller, action, body, *, receipt=None):
     check_name(name)
     caller_id = parse_ticket(caller)
     privileged = role == "operator"
@@ -182,6 +184,14 @@ def execute(dsn, name, role, caller, action, body):
         elif action in ("success", "failure"):
             if not state["pending"] or state["last"] != ticket:
                 raise Conflict("no matching pending ticket")
+            if action == "success" and "receipt" in route:
+                expected = {**route["arguments"], "status": route["receipt"]["status"]}
+                if json.dumps(receipt, sort_keys=True, allow_nan=False) != json.dumps(
+                    expected, sort_keys=True, allow_nan=False
+                ):
+                    raise Conflict(
+                        "Provider lookup required. Use the operator receipt CLI."
+                    )
             state = outcome(state, ticket, action == "success")
             phase = "idle"
         else:
@@ -224,6 +234,8 @@ def execute(dsn, name, role, caller, action, body):
             response.update(tool=route["tool"], arguments=route["arguments"])
             if role == "worker":
                 response["command"] = row["command"]
+                if "receipt" in route:
+                    response["receipt"] = route["receipt"]
         return response
 
 
@@ -271,6 +283,7 @@ def status(dsn, role, caller):
                         "cost": str(req["cost"]),
                         "caller": str(ctx["sender"]),
                         "approved": key in approved,
+                        "requires_lookup": "receipt" in route,
                         "risk": str(ctx["risk"]),
                         "threshold": str(ctx["threshold"]),
                         "stage": str(req["stage"]),

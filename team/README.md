@@ -47,7 +47,7 @@ RATTLE_AGENT_TOKEN="$(agent_token)" python -m team.worker reports 2
 RATTLE_AGENT_TOKEN="$(agent_token)" python -m team.worker reports 2
 ```
 
-The first invocation formats the report and records success. The second exits nonzero with a denial. Ticket 5 requires approval. Review the exact tool and arguments in the console, approve it and run the worker with ticket 5. The worker records a grant before invoking the bound MCP tool. It records success only after a complete, non-error result. A timeout, protocol exception or tool error produces an unknown outcome. Text from a tool remains untrusted.
+The first invocation formats the report and records success. The second exits nonzero with a denial. Ticket 5 requires approval. Review the exact tool and arguments in the console, approve it and run the worker with ticket 5. For provider-owned confirmation, configure [a required status lookup](RECEIPTS.md) before deployment. By default the worker records a grant before invoking the bound MCP tool. It records success only after a complete, non-error result. A timeout, protocol exception or tool error produces an unknown outcome. Text from a tool remains untrusted.
 
 A crash or lost database connection can leave the phase pending indefinitely. A missing reply, process error or unavailable database never authorizes another dispatch. Stop the original worker, verify the external effect independently and use the operator console to resolve the ticket only when certain. For example, to confirm success for ticket 2 at observed cursor 3 as operator 11, run:
 
