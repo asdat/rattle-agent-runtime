@@ -7,3 +7,5 @@
 !examples/firewall.json
 !examples/upstream.py
 !web/index.html
+!examples/policy.yaml
+!web/dashboard.html

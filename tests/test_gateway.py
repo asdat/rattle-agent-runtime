@@ -21,10 +21,16 @@ class Firewall(unittest.TestCase):
         setup(self.path, self.manifest, self.command)
 
     def test_end_to_end(self):
+        self.roundtrip([])
+
+    def test_reuse(self):
+        self.roundtrip(["--reuse"])
+
+    def roundtrip(self, flags):
         async def run():
             params = StdioServerParameters(
                 command=sys.executable,
-                args=["gateway.py", "--db", str(self.path), "serve", "10"],
+                args=["gateway.py", "--db", str(self.path), "serve", "10", *flags],
             )
             async with stdio_client(params) as streams:
                 async with ClientSession(*streams) as client:

@@ -1,0 +1,76 @@
+policy:
+  maximum: 3
+  threshold: 2
+  recipient: 7
+  clearance: 1
+  resource: 42
+  capacity: 4096
+  stages: 2
+  permitted: 1
+  ceiling: 50
+personal: 100
+shared: 50
+requests:
+- ticket: 2
+  destination: 7
+  category: 0
+  target: 42
+  offset: 64
+  length: 128
+  stage: 1
+  voter_a: 2
+  voter_b: 2
+  voter_c: 0
+  label: 0
+  remote: 1
+  region: 1
+  cost: 25
+- ticket: 5
+  destination: 7
+  category: 0
+  target: 42
+  offset: 64
+  length: 128
+  stage: 2
+  voter_a: 5
+  voter_b: 5
+  voter_c: 0
+  label: 0
+  remote: 1
+  region: 1
+  cost: 25
+routes:
+  '2':
+    tool: format_report
+    arguments:
+      title: Stage 1
+    context:
+      owner: 3
+      delegated: 2
+      requested: 1
+      expires: 4102444800
+      until: 4102444800
+      risk: 1
+      threshold: 5
+      sender: 10
+      receiver: 20
+      peer: 20
+      channel: 7
+      route: 7
+  '5':
+    tool: format_report
+    arguments:
+      title: Stage 2
+    context:
+      owner: 3
+      delegated: 2
+      requested: 1
+      expires: 4102444800
+      until: 4102444800
+      risk: 9
+      threshold: 5
+      sender: 10
+      receiver: 20
+      peer: 20
+      channel: 7
+      route: 7

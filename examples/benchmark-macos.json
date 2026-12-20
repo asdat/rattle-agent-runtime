@@ -1,0 +1,33 @@
+{
+  "platform": "Darwin",
+  "machine": "arm64",
+  "python": "3.12.12",
+  "results": {
+    "allow_rules": {
+      "count": 200,
+      "p50_ms": 7.224,
+      "p95_ms": 7.64,
+      "calls_per_second": 138.85
+    },
+    "deny_sqlite": {
+      "count": 200,
+      "p50_ms": 10.482,
+      "p95_ms": 11.165,
+      "calls_per_second": 95.42
+    },
+    "mcp_roundtrip": {
+      "count": 30,
+      "p50_ms": 328.982,
+      "p95_ms": 357.603,
+      "calls_per_second": 2.99
+    },
+    "mcp_reuse": {
+      "count": 30,
+      "p50_ms": 18.977,
+      "p95_ms": 20.277,
+      "calls_per_second": 52.84
+    }
+  },
+  "driver_peak_mib": 74.5,
+  "largest_child_peak_mib": 78.2
+}

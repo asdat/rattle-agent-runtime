@@ -215,7 +215,7 @@ def verify(path):
         return dict(events=count, state=state)
 
 
-async def dispatch(path, ticket, caller, command):
+async def dispatch(path, ticket, caller, command, session=None):
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
     from mcp.types import CallToolResult
@@ -229,14 +229,19 @@ async def dispatch(path, ticket, caller, command):
     # The grant has committed. A timeout or crash must never trigger automatic redelivery.
     try:
         async with asyncio.timeout(30):
-            async with stdio_client(
-                StdioServerParameters(command=command[0], args=command[1:])
-            ) as streams:
-                async with ClientSession(*streams) as upstream:
-                    await upstream.initialize()
-                    result = await upstream.call_tool(item["tool"], item["arguments"])
-                    if not isinstance(result, CallToolResult):
-                        raise ValueError("ambiguous outcome")
+            if session is None:
+                async with stdio_client(
+                    StdioServerParameters(command=command[0], args=command[1:])
+                ) as streams:
+                    async with ClientSession(*streams) as upstream:
+                        await upstream.initialize()
+                        result = await upstream.call_tool(
+                            item["tool"], item["arguments"]
+                        )
+            else:
+                result = await session.call_tool(item["tool"], item["arguments"])
+            if not isinstance(result, CallToolResult):
+                raise ValueError("ambiguous outcome")
         operator(path, "failure" if result.is_error else "success", ticket)
         return {
             "allowed": True,
@@ -247,15 +252,42 @@ async def dispatch(path, ticket, caller, command):
         return {"allowed": False, "blocked": ["reconcile_pending_receipt"]}
 
 
-def serve(path, caller, command):
+def serve(path, caller, command, reuse=False):
     from mcp.server.mcpserver import MCPServer
 
-    app = MCPServer("Rattle Agent Firewall")
+    from contextlib import asynccontextmanager
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    shared = []
+
+    @asynccontextmanager
+    async def connected(app):
+        with transaction(path, gateway=True) as (db, _, _):
+            if (
+                json.loads(db.execute("SELECT command FROM proxy").fetchone()[0])
+                != command
+            ):
+                raise ValueError("wrong upstream")
+        async with stdio_client(
+            StdioServerParameters(command=command[0], args=command[1:])
+        ) as streams:
+            async with ClientSession(*streams) as client:
+                await client.initialize()
+                shared.append(client)
+                try:
+                    yield {}
+                finally:
+                    shared.clear()
+
+    app = MCPServer("Rattle Agent Firewall", lifespan=connected if reuse else None)
 
     @app.tool()
     async def dispatch_ticket(ticket: str) -> dict:
         """Execute the exact operator-bound action once. Supply a decimal ticket ID."""
-        return await dispatch(path, parse_ticket(ticket), caller, command)
+        return await dispatch(
+            path, parse_ticket(ticket), caller, command, shared[0] if reuse else None
+        )
 
     app.run(transport="stdio")
 
@@ -269,16 +301,31 @@ if __name__ == "__main__":
         type=Path,
         help="Trusted JSON array with absolute executable and arguments",
     )
+    parser.add_argument(
+        "--profile", help="Named stdio server from a trusted MCP configuration"
+    )
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init").add_argument("manifest", type=Path)
     for name in ["approve", "success", "failure", "inspect"]:
         sub.add_parser(name).add_argument("ticket", type=parse_ticket)
     for name in ["recover", "verify", "audit"]:
         sub.add_parser(name)
-    sub.add_parser("serve").add_argument("caller", type=parse_ticket)
+    start = sub.add_parser("serve")
+    start.add_argument("caller", type=parse_ticket)
+    start.add_argument(
+        "--reuse",
+        action="store_true",
+        help="Keep a single trusted MCP process alive for this session",
+    )
+    sub.add_parser("discover")
+    sub.add_parser("dashboard").add_argument("--port", type=int, default=8790)
     args = parser.parse_args()
+    from config_io import load, upstream, discover
+
+    if args.profile and not args.upstream:
+        parser.error("--profile requires --upstream")
     command = (
-        json.loads(args.upstream.read_text())
+        upstream(args.upstream, args.profile)
         if args.upstream
         else [
             sys.executable,
@@ -292,9 +339,15 @@ if __name__ == "__main__":
     ):
         raise ValueError("invalid upstream")
     if args.cmd == "serve":
-        serve(args.db, args.caller, command)
+        serve(args.db, args.caller, command, args.reuse)
     elif args.cmd == "init":
-        setup(args.db, json.loads(args.manifest.read_text()), command)
+        setup(args.db, load(args.manifest), command)
+    elif args.cmd == "discover":
+        print(json.dumps(asyncio.run(discover(command)), indent=2))
+    elif args.cmd == "dashboard":
+        from dashboard import run
+
+        run(args.db, args.port)
     elif args.cmd == "verify":
         print(json.dumps(verify(args.db)))
     elif args.cmd == "inspect":

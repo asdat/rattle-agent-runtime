@@ -28,6 +28,7 @@ jobs:
           export PATH="$PWD/build/js/node_modules/.bin:$PATH"
           ./check.sh | tee results.txt
           diff -u VERIFICATION.txt results.txt
+          python benchmark.py --samples 200 --calls 30 > build/benchmark.json
       - uses: actions/upload-artifact@v6
         with:
           name: proof-evidence
@@ -36,3 +37,4 @@ jobs:
             build/*.mir
             build/*.smt2
             build/*.witness
+            build/benchmark.json

@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rattle · Decision log</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f5ee;color:#153333;margin:0;font:16px/1.5 system-ui}main{width:min(1060px,93%);margin:4vh auto}
+header,nav,section{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{font:600 13px monospace;border-bottom:1px solid #bdc9bc;padding-bottom:18px}header b::before{content:'▲ ';color:#f65b30}
+h1{font-size:clamp(34px,6vw,60px);letter-spacing:-.06em;margin:28px 0 14px}article{flex:1;min-width:140px;padding:22px;border-radius:15px;background:#123333;color:#fff}
+strong{display:block;color:#dbfa86;font-size:30px;overflow-wrap:anywhere}nav{margin:26px 0 12px}
+input,select{padding:10px;font:inherit;border:1px solid #bdc9bc;border-radius:8px;max-width:100%}div{overflow:auto;background:white;border-radius:12px}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:left;padding:13px;border-bottom:1px solid #dde4de}td:nth-child(2){font-weight:700;color:#056047}tr.warn td:nth-child(2){color:#af3717}small{color:#516361}output{color:#34664f}
+</style>
+<main><header><b>RATTLE / FIREWALL</b><output>Connecting</output></header>
+<h1>Decision log</h1><section></section>
+<nav><select aria-label="Filter by event"><option value="">All events</option><option>grant</option><option>deny</option><option>approve</option><option>success</option><option>failure</option><option>recover</option></select>
+<input placeholder="Ticket or rule" aria-label="Ticket or rule"><small>Last 100 events · Read only</small></nav>
+<div><table><thead><tr><th>Seq</th><th>Event</th><th>Ticket</th><th>Caller</th><th>Rule</th><th>Decision time · UTC</th></tr></thead><tbody></tbody></table></div></main>
+<script>
+const find=s=>document.querySelector(s),token=location.hash.slice(1)
+history.replaceState(null,'','/')
+let events=[]
+function item(tag,value){const el=document.createElement(tag);el.textContent=value;return el}
+function render(){
+ const body=find('tbody'),q=find('input').value.trim().toLowerCase(),kind=find('select').value
+ body.replaceChildren()
+ for(const e of events){
+  if((kind&&e.kind!==kind)||!(e.ticket+' '+e.blocked.join(' ')).toLowerCase().includes(q))continue
+  const tr=document.createElement('tr')
+  if(['deny','failure'].includes(e.kind))tr.className='warn'
+  for(const s of [e.seq,e.kind,e.ticket,e.caller,e.blocked.join(', ')||'—',e.time?new Date(e.time*1000).toISOString().slice(0,19).replace('T',' '):'—'])tr.append(item('td',s))
+  body.append(tr)
+ }
+ if(!body.children.length){const td=item('td','No matching events');td.colSpan=6;body.insertRow().append(td)}
+}
+async function refresh(){
+ try{
+  const res=await fetch('/events',{headers:{Authorization:'Bearer '+token}})
+  if(!res.ok)throw Error()
+  const data=await res.json(),cards=find('section')
+  cards.replaceChildren()
+  for(const [name,value] of Object.entries({Grants:data.totals.grant||0,Denials:data.totals.deny||0,Pending:data.state.pending,Private:data.state.personal,Shared:data.state.shared})){
+   const card=item('article',name);card.append(item('strong',value));cards.append(card)
+  }
+  events=data.events;render();find('output').textContent='Live · '+data.cursor+' events'
+ }catch{find('output').textContent='Offline · reopen the terminal link'}
+ setTimeout(refresh,4000)
+}
+find('input').oninput=render;find('select').onchange=render;refresh()
+</script></html>
