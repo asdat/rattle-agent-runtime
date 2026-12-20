@@ -6,3 +6,5 @@ __pycache__/
 /sdk/dist/
 /sdk/*.egg-info/
 /.omc/
+
+/.env.telegram.local

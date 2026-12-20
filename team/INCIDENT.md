@@ -25,13 +25,15 @@ Use opaque workflow names. Alerts include workflow, origin, event number, kind a
 Choose a dedicated non-production destination with its owner. The [drill](alert_drill.py) previews a synthetic alert without contacting a service unless the send flag is set. Use one channel. Never paste credentials into chat, a GitHub issue or command arguments.
 
 ```sh
-python -m team.alert_drill slack
+python -m team.alert_drill telegram
 ```
 
-With approval, provide the dedicated webhook through RATTLE_SANDBOX_SLACK_WEBHOOK_URL, or set both RATTLE_SANDBOX_TELEGRAM_BOT_TOKEN and RATTLE_SANDBOX_TELEGRAM_CHAT_ID for Telegram. Replace slack below with telegram for that channel. Only the prefixed settings are read.
+For Telegram, use a dedicated test bot and a private test chat. Set both `RATTLE_SANDBOX_TELEGRAM_BOT_TOKEN` and `RATTLE_SANDBOX_TELEGRAM_CHAT_ID` in the process environment. The drill never falls back to production credentials. After verifying the destination, run once.
 
 ```sh
-python -m team.alert_drill slack --send-to-sandbox
+python -m team.alert_drill telegram --send-to-sandbox
 ```
+
+For Slack substitute `slack` and set `RATTLE_SANDBOX_SLACK_WEBHOOK_URL`. If staging Telegram settings locally, `.env.telegram.local` at the repository root is ignored by Git. Restrict its permissions to the owner, load the values with your environment manager and clear them after the drill. Python does not load the file automatically.
 
 Each invocation makes at most one send attempt. On timeout, check the destination before any retry. The provider response alone cannot establish that an operator saw the message. Have the designated responder independently return the test reference from the message. Record the revision, channel type, timestamps, reference and responder confirmation privately. Remove the test credentials from the environment after the drill. Do not retain tokens or the message history in CI.
