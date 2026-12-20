@@ -19,6 +19,7 @@ if [ ! -e packages/lib ]; then ln -s usr/lib packages/lib; fi
 depmod -b "$out/packages" "$release"
 modprobe -d "$out/packages" -S "$release" --show-depends virtio_net >modules.net
 modprobe -d "$out/packages" -S "$release" --show-depends virtio_pci >modules.pci
+touch "$root/modules"
 cat modules.net modules.pci | awk '$1=="insmod" && !seen[$2]++ {print $2}' | while read -r module; do
     dest=/bin/$(basename "${module%.zst}")
     case "$module" in
@@ -28,7 +29,8 @@ cat modules.net modules.pci | awk '$1=="insmod" && !seen[$2]++ {print $2}' | whi
     echo "/bin/busybox insmod $dest" >>"$root/modules"
 done
 cp --parents "$pg/postgres" "$root"
-ldd "$pg/postgres" | awk '/=> \//{print $3} $1 ~ /^\//{print $1}' | while read -r lib; do
+cp /usr/bin/setpriv "$root/bin/drop-privileges"
+ldd "$pg/postgres" /usr/bin/setpriv | awk '/=> \//{print $3} $1 ~ /^\//{print $1}' | while read -r lib; do
     cp -L --parents "$lib" "$root"
 done
 cp -r --parents "$(pg_config --sharedir)" /usr/share/zoneinfo "$root"
@@ -54,7 +56,7 @@ ifconfig eth0 10.0.2.15 netmask 255.255.255.0 up
 chown -R postgres:postgres /data
 chmod 1777 /tmp /dev/shm
 echo RATTLE_GUEST_READY
-exec su -s /bin/sh postgres -c 'exec /usr/lib/postgresql/16/bin/postgres -D /data -h 10.0.2.15 -k /tmp -c shared_buffers=32MB -c jit=off -c synchronous_standby_names="*" -c synchronous_commit=remote_apply'
+exec /bin/drop-privileges --reuid=1001 --regid=1001 --clear-groups /usr/lib/postgresql/16/bin/postgres -D /data -h 10.0.2.15 -k /tmp -c shared_buffers=32MB -c jit=off -c synchronous_standby_names="*" -c synchronous_commit=remote_apply
 GUEST
 chmod 755 "$root/init"
 (cd "$root"; find . -print0 | cpio --null -o -H newc --owner=0:0 | gzip -1 >"$out/initrd.gz")
