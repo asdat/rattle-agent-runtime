@@ -6,6 +6,14 @@ An AI agent asks to spend 25 credits on a tool call. Two reviewers approved it. 
 
 This local reference runtime combines eight Rattle libraries with [Quota Pool](quota/src/lib.rt). A trusted operator defines a finite workflow in a manifest. The agent can submit only a ticket number. The runtime decides whether to authorize one dispatch. Your host performs the operation and records the outcome.
 
+## New in 0.2 · Rattle Agent Firewall
+
+[**Open the browser Playground**](https://asdat.github.io/rattle-agent-runtime/) · [Install the proxy](FIREWALL.md) · [Read the failure walkthrough](ARTICLE.md) · [Download clients and proof files](https://github.com/asdat/rattle-agent-runtime/releases/tag/v0.2.0)
+
+The optional MCP proxy takes responsibility for dispatch. It binds a ticket to an operator-defined upstream tool and arguments. Run `./install.sh` with Python 3.12 and Rust 1.92.0 to prepare the demo and generate settings for Claude Code, Codex and Cursor.
+
+[Delegation](delegation/src/lib.rt), [Escalation](escalation/src/lib.rt) and [Multi-Agent](multiagent/src/lib.rt) bring the proxy to twelve admission checks. [Audit Log](audit/src/lib.rt) checks the sequence of events. [Transaction](transaction/src/lib.rt) checks stage advancement. The proxy uses its own database. The nine-rule service below remains available separately.
+
 ## Try it locally
 
 Use Python 3.12 and Rust 1.92.0 on Linux or macOS. Run these commands from the repository root. The CLI, HTTP service and simulator need only the Python standard library and rustc.
@@ -58,9 +66,9 @@ See [the integration guide](INTEGRATION.md) for REST, MCP over stdio, Python, Ty
 
 ## What the proofs cover
 
-- [Native Rattle](.github/workflows/native.yml) builds ten original libraries with AnTT. Their total functions specify acceptance, rejection and returned values. The workflow runs when native sources or build rules change.
-- [Z3](proof/verify.py) checks all unsigned 64-bit inputs against independent specifications. It checks contracts and overflow, compares restricted source semantics with checked Rust MIR, then drives the same pure composition and receipt functions used by the host with symbolic inputs. The 41 queries include atomic denial, exact debit, increasing tickets, single flight, receipt binding, exhaustion and stage order.
-- [Ten deliberately broken rules](proof/mutations.py) must each produce a counterexample. [Integration tests](tests/test_runtime.py) exercise real adapters, twelve simultaneous requests against one ticket and a process restart. The [expected transcript](VERIFICATION.txt) and downloadable CI evidence make the checks reproducible.
+- [Native Rattle](.github/workflows/native.yml) builds fifteen original libraries with AnTT. Their total functions specify acceptance, rejection and returned values. The workflow runs when native sources or build rules change.
+- [Z3](proof/verify.py) checks all unsigned 64-bit inputs against independent specifications. It checks contracts and overflow, compares restricted source semantics with checked Rust MIR, then drives the same pure composition and receipt functions used by the host with symbolic inputs. The 64 queries, including [proxy composition](proof/proxy.py), include atomic denial, exact debit, increasing tickets, single flight, receipt binding, exhaustion and stage order.
+- [Fifteen deliberately broken rules](proof/mutations.py) must each produce a counterexample. [Integration tests](tests/test_runtime.py) exercise real adapters, twelve simultaneous requests against one ticket and a process restart. The [expected transcript](VERIFICATION.txt) and downloadable CI evidence make the checks reproducible.
 
 ```sh
 python3.12 -m venv .venv

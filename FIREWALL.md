@@ -1,0 +1,68 @@
+# Rattle Agent Firewall
+
+[Playground](https://asdat.github.io/rattle-agent-runtime/) · [Failure walkthrough](ARTICLE.md) · [Release](https://github.com/asdat/rattle-agent-runtime/releases/tag/v0.2.0)
+
+This local stdio proxy exposes **dispatch_ticket**. Each decimal ID selects an immutable action on one trusted upstream MCP server. The demo server formats report titles. No model key is required. The existing [HTTP and MCP admission clients](INTEGRATION.md) remain available for separate workflows. Their databases cannot be used interchangeably.
+
+## Install
+
+From the unpacked source with Python 3.12, venv and Rust 1.92.0 run `./install.sh`. This creates a virtual environment and a fresh demo database if absent. It prints registration commands without changing existing client settings.
+
+- **Claude Code** — run the printed Claude command or merge the generated `build/clients/.mcp.json` into trusted project settings.
+- **Codex** — run the printed Codex command or merge `build/clients/codex.toml` into your MCP configuration.
+- **Cursor** — merge `build/clients/cursor.json` into `.cursor/mcp.json` and enable the server.
+- **Other stdio clients** — use the absolute virtual environment interpreter and arguments from the generated JSON.
+
+Use a separate operating system identity or restricted host for real actions. A local agent with shell access to the database, operator tools, credentials or upstream executable can bypass the policy. Do not expose that access.
+
+## Try two stages
+
+Call `dispatch_ticket` with `{"ticket":"2"}` in your MCP client. The demo returns REPORT / STAGE 1. A second call with the same ticket fails. Try ticket 5. It requires a human decision. In a separate trusted terminal inspect the exact action before approving it.
+
+```sh
+.venv/bin/python gateway.py inspect 5
+.venv/bin/python gateway.py approve 5
+```
+
+Retry ticket 5. The client should now receive REPORT / STAGE 2. Inspect or replay the records with `gateway.py audit` or `gateway.py verify` using the same interpreter. CLI approval records a trusted operator assertion. It does not authenticate a human independently.
+
+## Run with Docker
+
+Load the Linux amd64 image from the release using `docker load -i firewall-linux-amd64.tar.gz` or build locally with `docker build -t ghcr.io/asdat/rattle-agent-runtime:v0.2.0 .`. Keep the same persistent volume across sessions.
+
+```sh
+image=ghcr.io/asdat/rattle-agent-runtime:v0.2.0
+docker run --rm -v rattle-demo:/data "$image" init examples/firewall.json
+docker run --rm -i -v rattle-demo:/data "$image" serve 10
+```
+
+The second command is the stdio process to launch from a trusted client. Run separate operator commands with the same volume and image. The container runs as UID 10001.
+
+## Bind your own server
+
+Create a trusted JSON file with an argv array such as `["/opt/tools/bin/python", "/opt/tools/report.py"]`. Use the same absolute command at initialization and dispatch. Start a separate workflow with a copy of [the manifest](examples/firewall.json) customized for that server. Do not put credentials in the command, manifest or tool arguments. Use a protected launcher for upstream secrets.
+
+```sh
+.venv/bin/python gateway.py --db local/team.db --upstream local/argv.json init local/team.json
+.venv/bin/python gateway.py --db local/team.db --upstream local/argv.json serve 10
+```
+
+The host binds the authenticated caller ID when starting the process. One upstream stdio session is created per granted call. Only text output is forwarded. Use synchronous tools with explicit completion semantics. Treat returned text as untrusted.
+
+## Five new rules
+
+| Module | Contract | Host responsibility |
+| --- | --- | --- |
+| [Delegation](delegation/src/lib.rt) | Requested right ≤ delegated right ≤ parent right. Current Unix time must precede both deadlines. | Map rights to an ordered hierarchy on the same resource. |
+| [Escalation](escalation/src/lib.rt) | Risk at or above the threshold requires an exact approval. | Assign risk and protect the approval CLI. |
+| [Multi-Agent](multiagent/src/lib.rt) | Caller, receiver and channel match the authorized directed route. Self-handoffs fail. | Authenticate principals and bind the actual peer. |
+| [Transaction](transaction/src/lib.rt) | Only a matching successful receipt advances the stage. | Reconcile crashes and remote side effects. |
+| [Audit Log](audit/src/lib.rt) | Each ordinal advances the expected predecessor by one. | Protect the log and maintain an external checkpoint if necessary. |
+
+Twelve admission rules combine the first three with the original nine. Audit and Transaction govern separate transitions. The audit covers bound decisions, approvals, recovery and receipts. Invalid input or an unknown binding can fail before a decision is stored. Replay detects gaps and inconsistent snapshots, with no tamper-proof storage guarantee.
+
+## Uncertain outcomes
+
+A successful admission spends quota and one attempt before dispatch. A timeout, protocol error or crash can leave a pending ticket. Check the upstream side effect, then use `gateway.py success ID` or `gateway.py failure ID` in a trusted terminal. Never resend merely because a reply was lost. After resolving a series of failures use `gateway.py recover` only after a health check. An expired or exhausted workflow needs a new trusted manifest and database.
+
+[Proof queries](proof/proxy.py) cover pure state transitions. Authentication, time, storage, transport, configuration and tool behavior are assumptions. This is a research release.
