@@ -4,13 +4,16 @@ import argparse
 import asyncio
 import json
 import os
+import re
+import sqlite3
 import sys
 import time
+from contextlib import closing
 from pathlib import Path
 
-from engine import FIELDS, STATE, admit, concrete, finish, choose
-from store import transaction, validate, init
+from engine import FIELDS, POLICY, STATE, admit, choose, concrete, finish
 from server import parse_ticket
+from store import init, transaction, validate
 
 CONTEXT = "owner delegated requested expires until risk threshold sender receiver peer channel route".split()
 
@@ -102,18 +105,46 @@ def approvals(db, ticket):
     )
 
 
-def authorize(path, ticket, caller, tick, command):
+def evaluate_ticket(db, policy, state, ticket, caller, tick, command):
     validate(
         dict(ticket=ticket, caller=caller, tick=tick), ["ticket", "caller", "tick"]
     )
-    with transaction(path, gateway=True) as (db, policy, state):
-        req, item, expected = route_for(db, ticket)
-        if expected != command:
-            raise ValueError("wrong upstream")
-        ok, updated, gates = gate(
-            state, policy, req, item["context"], caller, approvals(db, ticket), tick
+    req, item, expected = route_for(db, ticket)
+    if expected != command:
+        raise ValueError("wrong upstream")
+    ok, updated, gates = gate(
+        state, policy, req, item["context"], caller, approvals(db, ticket), tick
+    )
+    blocked = [name for name, value in gates.items() if not value[-1]]
+    return ok, item, updated, blocked
+
+
+def dry_run(path, ticket, caller, tick, command):
+    """Read one consistent snapshot. This preview never reserves a grant."""
+    with closing(
+        sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)
+    ) as db:
+        db.execute("BEGIN")
+        policy, state = map(json.loads, db.execute("SELECT * FROM workflow").fetchone())
+        validate(state, STATE)
+        validate(policy, POLICY)
+        ok, _, updated, blocked = evaluate_ticket(
+            db, policy, state, ticket, caller, tick, command
         )
-        blocked = [name for name, value in gates.items() if not value[-1]]
+        return dict(
+            ticket=str(ticket),
+            would_allow=bool(ok),
+            blocked=blocked,
+            before=state,
+            projected=updated,
+        )
+
+
+def _authorize(path, ticket, caller, tick, command):
+    with transaction(path, gateway=True) as (db, policy, state):
+        ok, item, updated, blocked = evaluate_ticket(
+            db, policy, state, ticket, caller, tick, command
+        )
         state.update(updated)
         append(
             db,
@@ -122,10 +153,28 @@ def authorize(path, ticket, caller, tick, command):
             dict(caller=caller, tick=tick, blocked=blocked),
             state,
         )
-        return (item if ok else None), blocked
+        unresolved_retry = (
+            not ok
+            and state["pending"] == 1
+            and state["last"] == ticket
+            and caller == item["context"]["sender"]
+        )
+        return (item if ok else None), blocked, unresolved_retry
+
+
+def authorize(path, ticket, caller, tick, command):
+    item, blocked, _ = _authorize(path, ticket, caller, tick, command)
+    return item, blocked
 
 
 def outcome(state, ticket, success):
+    validate({"ticket": ticket}, ["ticket"])
+    pending = state["last"] if state["pending"] else 0
+    held, accepted = concrete({"recovery": [pending, ticket, 1 if success else 2]})[
+        "recovery"
+    ]
+    if held or not accepted:
+        raise ValueError("receipt does not resolve the pending ticket")
     active, updated = finish(state, ticket, success)
     step, advanced = concrete(
         {
@@ -142,7 +191,28 @@ def outcome(state, ticket, success):
     return updated
 
 
-def operator(path, kind, ticket):
+def validate_reference(reference):
+    if not isinstance(reference, str) or not re.fullmatch(
+        r"[a-zA-Z0-9._:/-]{1,128}", reference
+    ):
+        raise ValueError("expected a non-secret receipt reference, 1–128 characters")
+
+
+def reconcile(path, ticket, result, reference):
+    """Operator has stopped the original dispatch and confirmed its outcome."""
+    validate_reference(reference)
+    if result not in ("success", "failure"):
+        raise ValueError("inconclusive receipt")
+    operator(path, result, ticket, reference=reference)
+
+
+def operator(path, kind, ticket, *, reference=None):
+    detail = {}
+    if reference is not None:
+        validate_reference(reference)
+        if kind not in ("success", "failure"):
+            raise ValueError("only receipts accept a reference")
+        detail = {"reference": reference, "tick": int(time.time())}
     with transaction(path, gateway=True) as (db, policy, state):
         if kind == "recover":
             if (
@@ -160,7 +230,7 @@ def operator(path, kind, ticket):
             state.update(outcome(state, ticket, kind == "success"))
         else:
             raise ValueError("unknown action")
-        append(db, kind, ticket, {}, state)
+        append(db, kind, ticket, detail, state)
 
 
 def verify(path):
@@ -190,6 +260,11 @@ def verify(path):
                 route_for(db, ticket)
                 approved.add(ticket)
             elif kind in ("success", "failure"):
+                if detail:
+                    if set(detail) != {"reference", "tick"}:
+                        raise ValueError("invalid receipt detail")
+                    validate_reference(detail["reference"])
+                    validate({"tick": detail["tick"]}, ["tick"])
                 state = outcome(state, ticket, kind == "success")
             elif kind in ("grant", "deny"):
                 req, item, _ = route_for(db, ticket)
@@ -215,17 +290,42 @@ def verify(path):
         return dict(events=count, state=state)
 
 
+def unresolved(ticket):
+    return {
+        "ticket": str(ticket),
+        "outcome": "unknown",
+        "retryable": False,
+        "allowed": False,  # legacy clients must stop, even though a grant was reserved
+        "blocked": ["reconcile_pending_receipt"],
+        "instruction": "Do not retry. Ask an operator to check the original action.",
+    }
+
+
 async def dispatch(path, ticket, caller, command, session=None):
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
     from mcp.types import CallToolResult
 
     try:
-        item, blocked = authorize(path, ticket, caller, int(time.time()), command)
+        item, blocked, pending = _authorize(
+            path, ticket, caller, int(time.time()), command
+        )
     except ValueError:
-        return {"allowed": False, "blocked": ["binding"]}
+        return {
+            "allowed": False,
+            "blocked": ["binding"],
+            "outcome": "denied",
+            "ticket": str(ticket),
+        }
     if item is None:
-        return {"allowed": False, "blocked": blocked}
+        if pending:
+            return unresolved(ticket)
+        return {
+            "allowed": False,
+            "blocked": blocked,
+            "outcome": "denied",
+            "ticket": str(ticket),
+        }
     # The grant has committed. A timeout or crash must never trigger automatic redelivery.
     try:
         async with asyncio.timeout(30):
@@ -242,22 +342,41 @@ async def dispatch(path, ticket, caller, command, session=None):
                 result = await session.call_tool(item["tool"], item["arguments"])
             if not isinstance(result, CallToolResult):
                 raise ValueError("ambiguous outcome")
-        operator(path, "failure" if result.is_error else "success", ticket)
+        # A tool may report an error *after* committing an external effect.
+        if result.is_error or result.result_type != "complete":
+            return unresolved(ticket)
+        operator(path, "success", ticket)
         return {
             "allowed": True,
-            "success": not result.is_error,
+            "success": True,
+            "ticket": str(ticket),
+            "outcome": "success",
             "content": [c.text for c in result.content if c.type == "text"],
         }
     except Exception:
-        return {"allowed": False, "blocked": ["reconcile_pending_receipt"]}
+        return unresolved(ticket)
+
+
+def status(path):
+    with closing(
+        sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)
+    ) as db:
+        state = json.loads(
+            db.execute("SELECT state FROM workflow CROSS JOIN proxy").fetchone()[0]
+        )
+        validate(state, STATE)
+        return {
+            "pending_ticket": str(state["last"]) if state["pending"] else None,
+            "status": "in_flight_or_unknown" if state["pending"] else "idle",
+        }
 
 
 def serve(path, caller, command, reuse=False):
-    from mcp.server.mcpserver import MCPServer
-
     from contextlib import asynccontextmanager
+
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
+    from mcp.server.mcpserver import MCPServer
 
     shared = []
 
@@ -284,7 +403,7 @@ def serve(path, caller, command, reuse=False):
 
     @app.tool()
     async def dispatch_ticket(ticket: str) -> dict:
-        """Execute the exact operator-bound action once. Supply a decimal ticket ID."""
+        """Execute the exact operator-bound action once. Supply a decimal ticket ID. Stop on unknown outcomes, never retry them."""
         return await dispatch(
             path, parse_ticket(ticket), caller, command, shared[0] if reuse else None
         )
@@ -310,6 +429,17 @@ if __name__ == "__main__":
         sub.add_parser(name).add_argument("ticket", type=parse_ticket)
     for name in ["recover", "verify", "audit"]:
         sub.add_parser(name)
+    sub.add_parser("status")
+    preview = sub.add_parser("dry-run")
+    preview.add_argument("ticket", type=parse_ticket)
+    preview.add_argument("caller", type=parse_ticket)
+    resolve = sub.add_parser(
+        "reconcile",
+        description="Stop the original dispatch and confirm its actual result independently first.",
+    )
+    resolve.add_argument("ticket", type=parse_ticket)
+    resolve.add_argument("result", choices=["success", "failure"])
+    resolve.add_argument("--reference", required=True, help="Non-secret receipt ID")
     start = sub.add_parser("serve")
     start.add_argument("caller", type=parse_ticket)
     start.add_argument(
@@ -320,7 +450,7 @@ if __name__ == "__main__":
     sub.add_parser("discover")
     sub.add_parser("dashboard").add_argument("--port", type=int, default=8790)
     args = parser.parse_args()
-    from config_io import load, upstream, discover
+    from config_io import discover, load, upstream
 
     if args.profile and not args.upstream:
         parser.error("--profile requires --upstream")
@@ -340,6 +470,17 @@ if __name__ == "__main__":
         raise ValueError("invalid upstream")
     if args.cmd == "serve":
         serve(args.db, args.caller, command, args.reuse)
+    elif args.cmd == "dry-run":
+        print(
+            json.dumps(
+                dry_run(args.db, args.ticket, args.caller, int(time.time()), command)
+            )
+        )
+    elif args.cmd == "status":
+        print(json.dumps(status(args.db)))
+    elif args.cmd == "reconcile":
+        reconcile(args.db, args.ticket, args.result, args.reference)
+        print(json.dumps(status(args.db)))
     elif args.cmd == "init":
         setup(args.db, load(args.manifest), command)
     elif args.cmd == "discover":

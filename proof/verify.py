@@ -13,6 +13,7 @@ COUNTS = dict(
     delegation=11,
     escalation=7,
     transaction=8,
+    recovery=8,
     multiagent=12,
     retry=5,
     breaker=6,
@@ -82,6 +83,8 @@ def specification(name, a):
             x + 1,
             x,
         )
+    elif name == "recovery":
+        ok, yes, no = z.And(x > 0, x == y, z.Or(rest[0] == 1, rest[0] == 2)), 0, x
     elif name == "multiagent":
         actor, target, channel, route = rest
         ok, yes, no = (

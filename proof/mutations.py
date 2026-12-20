@@ -1,4 +1,4 @@
-"""Require witnesses for fifteen independent policy regressions."""
+"""Require witnesses for sixteen independent policy regressions."""
 
 from pathlib import Path
 import z3 as z
@@ -10,6 +10,7 @@ mutants = {
     "delegation": ("delegated <= owner && ", ""),
     "escalation": ("risk < threshold", "risk <= threshold"),
     "transaction": ("receipt == pending && ", ""),
+    "recovery": ("status > 0 && ", ""),
     "multiagent": ("sender != receiver && ", ""),
     "retry": ("attempts < maximum", "attempts <= maximum"),
     "breaker": (" && pending == 0", ""),

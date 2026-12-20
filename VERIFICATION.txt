@@ -10,6 +10,9 @@ escalation_exact UNSAT
 transaction_contracts UNSAT
 transaction_mir UNSAT
 transaction_exact UNSAT
+recovery_contracts UNSAT
+recovery_mir UNSAT
+recovery_exact UNSAT
 multiagent_contracts UNSAT
 multiagent_mir UNSAT
 multiagent_exact UNSAT
@@ -62,10 +65,14 @@ proxy_route UNSAT
 proxy_receipt UNSAT
 audit_induction UNSAT
 audit_exhaustion UNSAT
+recovery_unresolved UNSAT
+recovery_settle_once UNSAT
+recovery_no_redispatch UNSAT
 audit mutant detected
 delegation mutant detected
 escalation mutant detected
 transaction mutant detected
+recovery mutant detected
 multiagent mutant detected
 retry mutant detected
 breaker mutant detected

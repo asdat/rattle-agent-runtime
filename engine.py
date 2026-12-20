@@ -8,6 +8,7 @@ FIELDS = {
     "delegation": "owner delegated requested expires until tick".split(),
     "escalation": "risk threshold ticket approval".split(),
     "transaction": "completed pending receipt success".split(),
+    "recovery": "pending receipt status".split(),
     "multiagent": "sender receiver caller peer channel route".split(),
     "retry": ["attempts", "maximum"],
     "breaker": ["failures", "threshold", "pending"],
