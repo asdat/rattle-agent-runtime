@@ -1,0 +1,25 @@
+// Commit only on nine explicit approvals.
+#[total]
+pub fn step(
+    retry_ok: u64, breaker_ok: u64, fresh: u64, secret_ok: u64, range_ok: u64, stage_ok: u64, votes_ok: u64, data_ok: u64, quota_ok: u64,
+) -> (u64, u64)
+    ensures { result.1 ≤ 1 }
+    ensures granted { result.1 ≡ 1 → result.0 ≡ 1 }
+    ensures denied { result.1 ≡ 0 → result.0 ≡ 0 }
+    ensures condition_0 { result.1 ≡ 1 → retry_ok ≡ 1 }
+    ensures condition_1 { result.1 ≡ 1 → breaker_ok ≡ 1 }
+    ensures condition_2 { result.1 ≡ 1 → fresh ≡ 1 }
+    ensures condition_3 { result.1 ≡ 1 → secret_ok ≡ 1 }
+    ensures condition_4 { result.1 ≡ 1 → range_ok ≡ 1 }
+    ensures condition_5 { result.1 ≡ 1 → stage_ok ≡ 1 }
+    ensures condition_6 { result.1 ≡ 1 → votes_ok ≡ 1 }
+    ensures condition_7 { result.1 ≡ 1 → data_ok ≡ 1 }
+    ensures condition_8 { result.1 ≡ 1 → quota_ok ≡ 1 }
+    ensures complete_0 { retry_ok ≡ 1 → breaker_ok ≡ 1 → fresh ≡ 1 → secret_ok ≡ 1 → range_ok ≡ 1 → stage_ok ≡ 1 → votes_ok ≡ 1 → data_ok ≡ 1 → quota_ok ≡ 1 → result.1 ≡ 1 }
+{
+    let reject = (0, 0);
+    if retry_ok == 1 && breaker_ok == 1 && fresh == 1 && secret_ok == 1 && range_ok == 1 && stage_ok == 1 && votes_ok == 1 && data_ok == 1 && quota_ok == 1 {
+        return (1, 1);
+    }
+    reject
+}

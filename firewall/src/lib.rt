@@ -1,0 +1,22 @@
+// Only public data may reach an external model, within the permitted region.
+#[total]
+pub fn step(
+    label: u64, remote: u64, region: u64, permitted: u64,
+) -> (u64, u64)
+    ensures { result.1 ≤ 1 }
+    ensures granted { result.1 ≡ 1 → result.0 ≡ region }
+    ensures denied { result.1 ≡ 0 → result.0 ≡ 0 }
+    ensures condition_0 { result.1 ≡ 1 → label ≤ 2 }
+    ensures condition_1 { result.1 ≡ 1 → remote ≤ 1 }
+    ensures condition_2 { result.1 ≡ 1 → 0 < region }
+    ensures condition_3 { result.1 ≡ 1 → region ≡ permitted }
+    ensures complete_0 { label ≤ 2 → remote ≤ 1 → 0 < region → region ≡ permitted → remote ≡ 0 → result.1 ≡ 1 }
+    ensures complete_1 { label ≤ 2 → remote ≤ 1 → 0 < region → region ≡ permitted → label ≡ 0 → result.1 ≡ 1 }
+    ensures public_only { result.1 ≡ 1 → remote ≡ 1 → label ≡ 0 }
+{
+    let reject = (0, 0);
+    if label <= 2 && remote <= 1 && region > 0 && region == permitted && (remote == 0 || label == 0) {
+        return (region, 1);
+    }
+    reject
+}

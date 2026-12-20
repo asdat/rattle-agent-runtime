@@ -1,0 +1,18 @@
+// Propose exactly the next stage and stop at the final stage.
+#[total]
+pub fn step(
+    completed: u64, stage: u64, stages: u64,
+) -> (u64, u64)
+    ensures { result.1 ≤ 1 }
+    ensures granted { result.1 ≡ 1 → result.0 ≡ stage }
+    ensures denied { result.1 ≡ 0 → result.0 ≡ completed }
+    ensures condition_0 { result.1 ≡ 1 → completed < stages }
+    ensures condition_1 { result.1 ≡ 1 → stage ≡ completed + 1 }
+    ensures complete_0 { completed < stages → stage ≡ completed + 1 → result.1 ≡ 1 }
+{
+    let reject = (completed, 0);
+    if completed < stages && stage > completed && stage - completed == 1 {
+        return (stage, 1);
+    }
+    reject
+}

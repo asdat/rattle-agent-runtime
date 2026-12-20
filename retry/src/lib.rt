@@ -1,0 +1,17 @@
+// Issue one attempt within a stage budget, including the first call.
+#[total]
+pub fn step(
+    attempts: u64, maximum: u64,
+) -> (u64, u64)
+    ensures { result.1 ≤ 1 }
+    ensures granted { result.1 ≡ 1 → result.0 ≡ attempts + 1 }
+    ensures denied { result.1 ≡ 0 → result.0 ≡ attempts }
+    ensures condition_0 { result.1 ≡ 1 → attempts < maximum }
+    ensures complete_0 { attempts < maximum → result.1 ≡ 1 }
+{
+    let reject = (attempts, 0);
+    if attempts < maximum {
+        return (attempts + 1, 1);
+    }
+    reject
+}

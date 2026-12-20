@@ -1,0 +1,19 @@
+name: Native Rattle
+on:
+  push:
+    branches: [main]
+    paths: ['**/*.rt', '**/*.antt', '**/BUILD.bazel', 'native.sh', '.github/workflows/native.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: asdat/setup-rattle@3627c74671e6cdea1a25ac356f5415f422142482 # v1.1.0
+      - run: ./native.sh

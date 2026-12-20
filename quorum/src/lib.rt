@@ -1,0 +1,25 @@
+// Require two of three fixed independent voter slots to endorse the same positive ticket.
+#[total]
+pub fn step(
+    ticket: u64, voter_a: u64, voter_b: u64, voter_c: u64,
+) -> (u64, u64)
+    ensures { result.1 ≤ 1 }
+    ensures granted { result.1 ≡ 1 → result.0 ≡ ticket }
+    ensures denied { result.1 ≡ 0 → result.0 ≡ 0 }
+    ensures condition_0 { result.1 ≡ 1 → 0 < ticket }
+    ensures complete_0 { 0 < ticket → voter_a ≡ ticket → voter_b ≡ ticket → result.1 ≡ 1 }
+    ensures complete_1 { 0 < ticket → voter_a ≡ ticket → voter_c ≡ ticket → result.1 ≡ 1 }
+    ensures complete_2 { 0 < ticket → voter_b ≡ ticket → voter_c ≡ ticket → result.1 ≡ 1 }
+    ensures pair_7 { result.1 ≡ 1 → voter_a < ticket → (voter_b ≡ ticket) × (voter_c ≡ ticket) }
+    ensures pair_8 { result.1 ≡ 1 → ticket < voter_a → (voter_b ≡ ticket) × (voter_c ≡ ticket) }
+    ensures pair_9 { result.1 ≡ 1 → voter_b < ticket → (voter_a ≡ ticket) × (voter_c ≡ ticket) }
+    ensures pair_10 { result.1 ≡ 1 → ticket < voter_b → (voter_a ≡ ticket) × (voter_c ≡ ticket) }
+    ensures pair_11 { result.1 ≡ 1 → voter_c < ticket → (voter_a ≡ ticket) × (voter_b ≡ ticket) }
+    ensures pair_12 { result.1 ≡ 1 → ticket < voter_c → (voter_a ≡ ticket) × (voter_b ≡ ticket) }
+{
+    let reject = (0, 0);
+    if ticket > 0 && ((voter_a == ticket && voter_b == ticket) || (voter_a == ticket && voter_c == ticket) || (voter_b == ticket && voter_c == ticket)) {
+        return (ticket, 1);
+    }
+    reject
+}

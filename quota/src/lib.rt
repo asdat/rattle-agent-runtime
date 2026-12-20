@@ -1,0 +1,29 @@
+// Apply to one agent's private allowance and a common pool, in commit order.
+#[total]
+pub fn step(
+    personal: u64, shared: u64, last: u64,
+    id: u64, cost: u64, ceiling: u64,
+) -> (u64, u64, u64, u64, u64, u64)
+    ensures { result.5 ≤ 1 }
+    ensures own { result.0 + result.3 ≡ personal }
+    ensures common { result.1 + result.4 ≡ shared }
+    ensures debit { result.5 ≡ 1 → result.3 + result.4 ≡ cost }
+    ensures priority { 0 < result.4 → result.0 ≡ 0 }
+    ensures limit { result.4 ≤ ceiling }
+    ensures fresh { result.5 ≡ 1 → (last < id) × (result.2 ≡ id) × (0 < cost) }
+    ensures atomic { result.5 ≡ 0 → (result.0 ≡ personal) × (result.1 ≡ shared) × (result.2 ≡ last) × (result.3 ≡ 0) × (result.4 ≡ 0) }
+    ensures complete { last < id → 0 < cost → cost ≤ personal + shared → cost ≤ personal + ceiling → result.5 ≡ 1 }
+    ensures monotone { last ≤ result.2 }
+{
+    let reject = (personal, shared, last, 0, 0, 0);
+    if id <= last || cost == 0 {
+        return reject;
+    }
+    if cost <= personal {
+        return (personal - cost, shared, id, cost, 0, 1);
+    }
+    if cost - personal <= shared && cost - personal <= ceiling {
+        return (0, shared - (cost - personal), id, personal, cost - personal, 1);
+    }
+    reject
+}

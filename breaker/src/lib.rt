@@ -1,0 +1,18 @@
+// Block parallel calls and stop admission at the failure threshold until operator recovery.
+#[total]
+pub fn step(
+    failures: u64, threshold: u64, pending: u64,
+) -> (u64, u64)
+    ensures { result.1 ≤ 1 }
+    ensures granted { result.1 ≡ 1 → result.0 ≡ 1 }
+    ensures denied { result.1 ≡ 0 → result.0 ≡ pending }
+    ensures condition_0 { result.1 ≡ 1 → failures < threshold }
+    ensures condition_1 { result.1 ≡ 1 → pending ≡ 0 }
+    ensures complete_0 { failures < threshold → pending ≡ 0 → result.1 ≡ 1 }
+{
+    let reject = (pending, 0);
+    if failures < threshold && pending == 0 {
+        return (1, 1);
+    }
+    reject
+}

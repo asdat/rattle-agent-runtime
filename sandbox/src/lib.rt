@@ -1,0 +1,21 @@
+// Authorize a nonempty half-open byte range on one resource.
+#[total]
+pub fn step(
+    resource: u64, target: u64, offset: u64, length: u64, capacity: u64,
+) -> (u64, u64)
+    ensures { result.1 ≤ 1 }
+    ensures granted { result.1 ≡ 1 → result.0 ≡ offset + length }
+    ensures denied { result.1 ≡ 0 → result.0 ≡ 0 }
+    ensures condition_0 { result.1 ≡ 1 → 0 < resource }
+    ensures condition_1 { result.1 ≡ 1 → resource ≡ target }
+    ensures condition_2 { result.1 ≡ 1 → 0 < length }
+    ensures condition_3 { result.1 ≡ 1 → offset ≤ capacity }
+    ensures condition_4 { result.1 ≡ 1 → offset + length ≤ capacity }
+    ensures complete_0 { 0 < resource → resource ≡ target → 0 < length → offset ≤ capacity → offset + length ≤ capacity → result.1 ≡ 1 }
+{
+    let reject = (0, 0);
+    if resource > 0 && resource == target && length > 0 && offset <= capacity && length <= capacity - offset {
+        return (offset + length, 1);
+    }
+    reject
+}
