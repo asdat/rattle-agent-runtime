@@ -1,0 +1,46 @@
+name: Build and publish SDKs
+on:
+  workflow_dispatch:
+    inputs:
+      registry:
+        type: choice
+        options: [check, npm, pypi, both]
+        default: check
+        required: true
+  push:
+    paths: ['sdk/**', 'packages.sh', '.github/workflows/sdk.yml']
+permissions:
+  contents: read
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org/'
+      - run: |
+          python -m pip install build twine
+          npm install --prefix build/js --ignore-scripts typescript@5.9.3
+          PATH="$PWD/build/js/node_modules/.bin:$PATH" ./packages.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: clients
+          path: build/packages/*
+      - name: Publish Python SDK
+        if: startsWith(github.ref, 'refs/tags/v') && (inputs.registry == 'pypi' || inputs.registry == 'both')
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+        run: python -m twine upload --non-interactive build/packages/*.whl build/packages/*.tar.gz
+      - name: Publish Node SDK
+        if: startsWith(github.ref, 'refs/tags/v') && (inputs.registry == 'npm' || inputs.registry == 'both')
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish build/packages/*.tgz --ignore-scripts --access public

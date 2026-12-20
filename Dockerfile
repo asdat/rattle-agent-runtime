@@ -1,0 +1,19 @@
+FROM rust:1.92.0-slim AS compiler
+WORKDIR /src
+RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*
+COPY . .
+RUN python3 build.py
+
+FROM python:3.13-slim
+LABEL org.opencontainers.image.source="https://github.com/asdat/rattle-agent-runtime"
+LABEL org.opencontainers.image.licenses="Apache-2.0"
+WORKDIR /app
+RUN pip install --no-cache-dir mcp==2.4.0 && mkdir /data && chown 10001:10001 /data
+COPY --from=compiler /src/build/rules ./build/rules
+COPY engine.py server.py store.py gateway.py LICENSE ./
+COPY examples ./examples
+COPY web/index.html ./web/index.html
+USER 10001:10001
+ENV PYTHONDONTWRITEBYTECODE=1
+ENTRYPOINT ["python","gateway.py","--db","/data/firewall.db"]
+CMD ["serve","10"]

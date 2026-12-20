@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rattle-agent-runtime"
+version = "0.2.0"
+description = "Local HTTP admission client for Rattle Agent Runtime"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+[project.urls]
+Repository = "https://github.com/asdat/rattle-agent-runtime"
+
+[project.optional-dependencies]
+agents = ["openai-agents==0.28.0"]
+langchain = ["langchain-core==1.9.5"]
+
+[tool.setuptools]
+packages = ["rattle_agent_runtime"]
+package-dir = {rattle_agent_runtime = "."}

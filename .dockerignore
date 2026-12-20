@@ -1,0 +1,9 @@
+**
+!Dockerfile
+!LICENSE
+!*.py
+!*/src/lib.rt
+!examples/demo.json
+!examples/firewall.json
+!examples/upstream.py
+!web/index.html

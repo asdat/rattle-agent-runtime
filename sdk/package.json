@@ -1,0 +1,22 @@
+{
+  "name": "rattle-agent-runtime",
+  "version": "0.2.0",
+  "description": "Local HTTP admission client for Rattle Agent Runtime",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/asdat/rattle-agent-runtime.git",
+    "directory": "sdk"
+  },
+  "files": [
+    "dist/client.js",
+    "dist/client.d.ts",
+    "LICENSE",
+    "README.md"
+  ],
+  "main": "./dist/client.js",
+  "types": "./dist/client.d.ts",
+  "engines": {
+    "node": ">=22"
+  }
+}
