@@ -1,0 +1,52 @@
+name: Reservation recovery pilot
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      RUSTUP_TOOLCHAIN: 1.92.0
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build policy and install HTTP dependencies
+        run: |
+          rustup toolchain install 1.92.0 --profile minimal
+          python -m pip install mcp==2.4.0 PyYAML==6.0.5 uvicorn==0.58.0
+          python build.py
+      - name: Interrupt the provider and reconcile from a separate operator process
+        shell: bash
+        run: python -m tests.pilot | tee build/pilot.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: reservation-recovery
+          path: build/pilot.json
+          if-no-files-found: error
+  gemini:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      RUSTUP_TOOLCHAIN: 1.92.0
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Run Gemini CLI with local scripted inference
+        run: |
+          rustup toolchain install 1.92.0 --profile minimal
+          python -m pip install mcp==2.4.0 PyYAML==6.0.5
+          python build.py
+          npm install --prefix build/client --ignore-scripts --no-audit --no-fund @google/gemini-cli@0.72.0
+          PATH="$PWD/build/client/node_modules/.bin:$PATH" python -m tests.gemini_cli

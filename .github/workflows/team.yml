@@ -39,13 +39,23 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Check shared decisions, worker and operator UI
         run: |
-          python -m unittest -v tests.test_team tests.test_team_worker tests.test_ops tests.test_policy tests.test_telemetry tests.test_approvals
+          python -m unittest -v tests.test_team tests.test_team_worker tests.test_ops tests.test_operations tests.test_policy tests.test_telemetry tests.test_approvals
           node tests/team-console.cjs
           python -m tests.team_live
       - name: Restore duplicate-burst snapshot into a second isolated database
         run: |
           export PATH="/usr/lib/postgresql/16/bin:$PATH"
           python -m tests.restore_drill
+      - name: Recover two immediate PostgreSQL shutdowns and race four workers
+        shell: bash
+        run: |
+          export PATH="/usr/lib/postgresql/16/bin:$PATH"
+          python -m tests.host_recovery | tee build/host-recovery.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: host-recovery
+          path: build/host-recovery.json
+          if-no-files-found: error
       - name: Race 100 callers over 10000 ledger admissions and restart a crashed worker
         shell: bash
         run: python -m tests.load_drill | tee build/team-load.json

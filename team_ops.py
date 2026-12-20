@@ -127,9 +127,14 @@ def poll(db, channel, base, token, send=notify, fetch=request):
                 if event["seq"] != seq + 1:
                     raise RuntimeError("event gap")
                 kind = event["kind"]
-                if kind in {"unknown", "approve", "failure", "recover"} or (
-                    kind == "deny" and "escalation" in event["blocked"]
-                ):
+                if kind in {
+                    "unknown",
+                    "approve",
+                    "failure",
+                    "recover",
+                    "pause",
+                    "resume",
+                } or (kind == "deny" and "escalation" in event["blocked"]):
                     reason = "approval required" if kind == "deny" else kind
                     send(
                         channel,

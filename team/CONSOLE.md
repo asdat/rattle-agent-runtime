@@ -10,7 +10,7 @@ Select **Needs approval** for unapproved tickets above the last granted ID whose
 
 ## Stop a workflow
 
-1. Choose **Pause workflow**. Verify the name and revision, tick the confirmation and select **Confirm pause**. Verify the **Paused** status after refresh. A stale revision can reject the change. If the reply is lost, reconnect and check the status before trying again.
+1. Choose **Pause workflow**. Verify the name and revision, tick the confirmation and select **Confirm pause**. Verify the **Paused** status after refresh. A stale revision can reject the change. If denials keep changing the revision, [stop ingress](INCIDENT.md) and refresh. If the reply is lost, reconnect and check the status before trying again.
 2. A committed pause blocks new grants and approvals for that workflow. Other workflows keep running. Previously granted work may still execute. For a system-wide stop, have the deployment owner block requests and stop all producers and workers.
 3. Preserve the ledger and provider evidence. Verify any open receipt independently after stopping the original worker. Record a known outcome while paused. Leave an uncertain operation unresolved.
 4. Review earlier approvals, which persist across the pause. The automatic circuit breaker operates independently. Verify upstream health before resetting it. After incident review, select **Resume workflow**, confirm and check the status.

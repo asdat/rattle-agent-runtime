@@ -2,6 +2,8 @@
 
 Use this service for a small trusted team. Multiple API processes share one PostgreSQL database. Each workflow has one immutable manifest, one balance and one ordered event stream. The HTTP API never accepts arbitrary tool parameters or caller IDs. The trusted worker can execute an operator-bound MCP tool.
 
+[Credential rotation, incident response and alert delivery](INCIDENT.md) · [Provider recovery pilot](PILOT.md) · [PostgreSQL crash tests](HOST_RECOVERY.md)
+
 ## Upgrade from rc.1
 
 Back up the database, stop ingress and all API, approval and worker instances, and check for outstanding grants. With a trusted PostgreSQL service profile targeting that database, run `psql -X -v ON_ERROR_STOP=1 -f team/upgrade-pause.sql` once. For the existing Compose role, run `GRANT UPDATE(paused) ON rattle_workflow TO rattle_api;` as the owner. For custom roles grant that column to the existing state writer only. Deploy the new code on **all** instances before allowing requests. Old binaries ignore pauses. Check the workflow status and history before reopening traffic. New databases already include this change. Do not apply the upgrade to a fresh schema.

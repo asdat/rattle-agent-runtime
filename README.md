@@ -16,6 +16,8 @@ This local reference runtime combines eight Rattle libraries with [Quota Pool](q
 
 Run a private pilot with synthetic tools. External audits and site-specific validation remain open. The release candidate includes separate approval webhooks, optional OTLP traces and atomic deployment of reviewed policy bundles.
 
+[Database crash recovery](team/HOST_RECOVERY.md) · [Inventory reservation pilot](team/PILOT.md) · [Incident response](team/INCIDENT.md) · [Candidate review](REVIEW.md)
+
 ## Team service 0.5
 
 Share workflow decisions across PostgreSQL-backed instances. The team console separates operators, agents and auditors. Workers can call bound stdio and Streamable HTTP tools. [Set up a team](team/README.md) · [Integration checks](https://github.com/asdat/rattle-agent-runtime/actions/workflows/team.yml)
@@ -34,7 +36,7 @@ Import a trusted MCP stdio profile, list tools, bind tickets in YAML and review 
 
 [**Open the browser Playground**](https://asdat.github.io/rattle-agent-runtime/) · [Install the proxy](FIREWALL.md) · [Read the failure walkthrough](ARTICLE.md) · [Download 0.2 REST clients](https://github.com/asdat/rattle-agent-runtime/releases/tag/v0.2.0)
 
-The optional MCP proxy takes responsibility for dispatch. It binds a ticket to an operator-defined upstream tool and arguments. Run `./install.sh` with Python 3.12 and Rust 1.92.0 to prepare the demo and generate settings for Claude Code, Codex and Cursor.
+The optional MCP proxy takes responsibility for dispatch. It binds a ticket to an operator-defined upstream tool and arguments. Run `./install.sh` with Python 3.12 and Rust 1.92.0 to prepare the demo and generate settings for Claude Code, Codex, Cursor and Gemini CLI. [Client evidence and limits](CLIENTS.md)
 
 [Delegation](delegation/src/lib.rt), [Escalation](escalation/src/lib.rt) and [Multi-Agent](multiagent/src/lib.rt) bring the proxy to twelve admission checks. [Audit Log](audit/src/lib.rt) checks the sequence of events. [Transaction](transaction/src/lib.rt) checks stage advancement. The proxy uses its own database. The nine-rule service below remains available separately.
 
