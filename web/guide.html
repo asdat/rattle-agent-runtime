@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rattle Agent Firewall · Operator guide</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#153333;font:17px/1.6 system-ui,sans-serif}
+main{width:min(1020px,91%);margin:24px auto}nav,footer{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font:600 14px monospace;border-bottom:1px solid #bec7bd;padding:17px 0}
+a{color:#106353;text-underline-offset:4px}nav b:before{content:'▲ ';color:#f65b30}
+h1{font-size:clamp(39px,6.6vw,78px);line-height:1.04;letter-spacing:-.06em;max-width:880px;margin:58px 0 25px}
+h2{font-size:30px;letter-spacing:-.04em;margin:36px 0 12px}
+p{max-width:740px}pre{padding:24px;background:#102e2e;color:#dcfa99;font:15px/1.7 monospace;overflow:auto;border-radius:12px}
+.button{display:inline-block;background:#dafa88;color:#133331;padding:12px 19px;text-decoration:none;border-radius:10px;font-weight:650;margin-right:18px}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:15px}
+article{background:white;border:1px solid #c9d4ca;border-radius:14px;padding:20px}strong{font-size:24px;letter-spacing:-.03em}small{color:#4a665a}
+</style>
+<main><nav><b>RATTLE / FIREWALL</b><a href="./">Playground</a><a href="#install">Install</a><a href="#connect">Connect</a><a href="#proofs">Evidence</a></nav>
+<h1>Which tool calls should your agent be allowed to make?</h1>
+<p>Give the agent a ticket. Keep the tool, arguments and spending limits under operator control. Twelve rules check each request before the proxy calls a local MCP server.</p>
+<a class="button" href="./">Try a decision →</a><a href="https://github.com/asdat/rattle-agent-runtime">Read the source</a>
+<h2 id="install">Run a local workflow</h2>
+<p>Start with Python 3.12 and Rust 1.92.0 on Linux or macOS. The bundled report formatter works without an API key.</p>
+<pre>git clone --branch v0.3.0 https://github.com/asdat/rattle-agent-runtime.git
+cd rattle-agent-runtime
+./install.sh
+.venv/bin/python gateway.py discover
+.venv/bin/python gateway.py dashboard</pre>
+<p>Open the private link printed by the last command. The dashboard shows recent decisions and balances. Only the operator can record approvals through the separate CLI.</p>
+<h2 id="connect">Connect your client</h2>
+<section><article><strong>Claude Code</strong><p>Use the registration command printed by the installer or merge build/clients/.mcp.json into trusted project settings.</p></article>
+<article><strong>Codex</strong><p>Use the printed command or merge build/clients/codex.toml into your MCP configuration.</p></article>
+<article><strong>Cursor</strong><p>Merge build/clients/cursor.json into .cursor/mcp.json and enable the server.</p></article></section>
+<h2>Try a refusal</h2>
+<p>Ask the client to call dispatch_ticket with the string “2”. Then try “5”. The second stage needs human review. Inspect the bound action in another terminal. Approve only after checking its arguments.</p>
+<pre>.venv/bin/python gateway.py inspect 5
+.venv/bin/python gateway.py approve 5</pre>
+<p>Request ticket 5 again, then inspect the receipt in the dashboard. For your own server, use the <a href="https://github.com/asdat/rattle-agent-runtime/blob/main/examples/policy.yaml">example YAML</a> and <a href="https://github.com/asdat/rattle-agent-runtime/blob/main/FIREWALL.md">integration guide</a>. Keep the database, operator shell and direct upstream access outside the agent’s reach.</p>
+<h2 id="proofs">Inspect the evidence</h2>
+<section><article><strong>64 checks</strong><p>Inspect <a href="https://github.com/asdat/rattle-agent-runtime/blob/main/proof/proxy.py">Z3 queries</a> for decision and state properties. Authentication, storage and remote effects remain host responsibilities.</p></article>
+<article><strong>9.9 ms median</strong><p>Thirty sequential calls with session reuse on a Linux CI runner, using the local formatter. See <a href="https://github.com/asdat/rattle-agent-runtime/blob/main/BENCHMARKS.md">both workloads and memory results</a>.</p></article>
+<article><strong>Payment Guard</strong><p>Explore a separate <a href="https://github.com/asdat/rattle-payment-guard">offline simulator</a> for dual review, risk thresholds and spending limits. No money moves.</p></article></section>
+<footer>Apache 2.0 · Research release <a href="https://github.com/asdat/awesome-rattle">All projects ↗</a></footer></main></html>

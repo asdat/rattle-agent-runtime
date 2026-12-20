@@ -1,6 +1,6 @@
 # Rattle Agent Firewall
 
-[Playground](https://asdat.github.io/rattle-agent-runtime/) · [Failure walkthrough](ARTICLE.md) · [Release](https://github.com/asdat/rattle-agent-runtime/releases/tag/v0.2.0)
+[Playground](https://asdat.github.io/rattle-agent-runtime/) · [Failure walkthrough](ARTICLE.md) · [Release](https://github.com/asdat/rattle-agent-runtime/releases/tag/v0.3.0)
 
 This local stdio proxy exposes **dispatch_ticket**. Each decimal ID selects an immutable action on one trusted upstream MCP server. The demo server formats report titles. No model key is required. The existing [HTTP and MCP admission clients](INTEGRATION.md) remain available for separate workflows. Their databases cannot be used interchangeably.
 
@@ -28,10 +28,10 @@ Retry ticket 5. The client should now receive REPORT / STAGE 2. Inspect or repla
 
 ## Run with Docker
 
-Load the Linux amd64 image from the release using `docker load -i firewall-linux-amd64.tar.gz` or build locally with `docker build -t ghcr.io/asdat/rattle-agent-runtime:v0.2.0 .`. Keep the same persistent volume across sessions.
+Load the Linux amd64 image from the release using `docker load -i firewall-linux-amd64.tar.gz` or build locally with `docker build -t ghcr.io/asdat/rattle-agent-runtime:v0.3.0 .`. Keep the same persistent volume across sessions.
 
 ```sh
-image=ghcr.io/asdat/rattle-agent-runtime:v0.2.0
+image=ghcr.io/asdat/rattle-agent-runtime:v0.3.0
 docker run --rm -v rattle-demo:/data "$image" init examples/firewall.json
 docker run --rm -i -v rattle-demo:/data "$image" serve 10
 ```
@@ -48,6 +48,23 @@ Create a trusted JSON file with an argv array such as `["/opt/tools/bin/python",
 ```
 
 The host binds the authenticated caller ID when starting the process. One upstream stdio session is created per granted call. Only text output is forwarded. Use synchronous tools with explicit completion semantics. Treat returned text as untrusted.
+
+## Import a profile and review decisions
+
+Use a trusted JSON mcpServers or TOML mcp_servers entry with command and args. Discovery starts the executable and lists the first page of tools. Check the pagination flag before treating it as a complete list. Review the schemas and edit a copy of [policy.yaml](examples/policy.yaml) to bind specific tools and arguments. Only load operator-controlled files. Keep secrets in a protected wrapper.
+
+```sh
+proxy() {
+  .venv/bin/python gateway.py --db local/profile.db --upstream local/mcp.json --profile reports "$@"
+}
+proxy discover
+proxy init local/policy.yaml
+proxy serve 10 --reuse
+```
+
+Omit --reuse for fresh processes. Reuse starts the upstream when the session opens and preserves process state across grants. Never share that session across callers. See [measurements and methodology](BENCHMARKS.md).
+
+In another terminal run `.venv/bin/python gateway.py --db local/profile.db dashboard`. Open the private loopback URL printed to the terminal. Anyone with access to that URL on the host can read decisions. The read-only view shows balances, counts and filters on the latest 100 events. Use the CLI to approve tickets. Never publish or forward the link.
 
 ## Five new rules
 

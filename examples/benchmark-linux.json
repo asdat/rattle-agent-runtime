@@ -1,0 +1,33 @@
+{
+  "platform": "Linux",
+  "machine": "x86_64",
+  "python": "3.12.16",
+  "results": {
+    "allow_rules": {
+      "count": 200,
+      "p50_ms": 1.83,
+      "p95_ms": 2.051,
+      "calls_per_second": 537.97
+    },
+    "deny_sqlite": {
+      "count": 200,
+      "p50_ms": 4.299,
+      "p95_ms": 4.974,
+      "calls_per_second": 213.92
+    },
+    "mcp_roundtrip": {
+      "count": 30,
+      "p50_ms": 688.579,
+      "p95_ms": 1181.393,
+      "calls_per_second": 1.37
+    },
+    "mcp_reuse": {
+      "count": 30,
+      "p50_ms": 9.945,
+      "p95_ms": 16.413,
+      "calls_per_second": 92.77
+    }
+  },
+  "driver_peak_mib": 76.8,
+  "largest_child_peak_mib": 80.6
+}

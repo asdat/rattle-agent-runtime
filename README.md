@@ -6,9 +6,15 @@ An AI agent asks to spend 25 credits on a tool call. Two reviewers approved it. 
 
 This local reference runtime combines eight Rattle libraries with [Quota Pool](quota/src/lib.rt). A trusted operator defines a finite workflow in a manifest. The agent can submit only a ticket number. The runtime decides whether to authorize one dispatch. Your host performs the operation and records the outcome.
 
-## New in 0.2 · Rattle Agent Firewall
+## Rattle Agent Firewall 0.3
 
-[**Open the browser Playground**](https://asdat.github.io/rattle-agent-runtime/) · [Install the proxy](FIREWALL.md) · [Read the failure walkthrough](ARTICLE.md) · [Download clients and proof files](https://github.com/asdat/rattle-agent-runtime/releases/tag/v0.2.0)
+Import a trusted MCP stdio profile, list tools, bind tickets in YAML and review decisions in the local dashboard. Use a fresh process for isolation or opt into session reuse for one trusted caller.
+
+[Operator guide](https://asdat.github.io/rattle-agent-runtime/guide.html) · [Benchmarks](BENCHMARKS.md) · [Download 0.3.0](https://github.com/asdat/rattle-agent-runtime/releases/tag/v0.3.0)
+
+![Local decision dashboard with sample tickets](examples/dashboard.png)
+
+[**Open the browser Playground**](https://asdat.github.io/rattle-agent-runtime/) · [Install the proxy](FIREWALL.md) · [Read the failure walkthrough](ARTICLE.md) · [Download 0.2 REST clients](https://github.com/asdat/rattle-agent-runtime/releases/tag/v0.2.0)
 
 The optional MCP proxy takes responsibility for dispatch. It binds a ticket to an operator-defined upstream tool and arguments. Run `./install.sh` with Python 3.12 and Rust 1.92.0 to prepare the demo and generate settings for Claude Code, Codex and Cursor.
 

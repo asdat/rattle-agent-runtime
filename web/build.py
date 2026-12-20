@@ -91,4 +91,6 @@ html = html.replace(
     "Rattle Agent Runtime · Apache 2.0",
     "WebAssembly demo · Illustrative balances · Apache 2.0",
 )
-(site / "index.html").write_text(html)
+(site / "index.html").write_text(html.replace("WASM PLAYGROUND",'<a href="./guide.html">Operator guide ↗</a>'))
+
+(site / "guide.html").write_bytes((root / "web/guide.html").read_bytes())
