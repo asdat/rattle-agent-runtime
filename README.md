@@ -6,7 +6,11 @@ An AI agent asks to spend 25 credits on a tool call. Two reviewers approved it. 
 
 This local reference runtime combines eight Rattle libraries with [Quota Pool](quota/src/lib.rt). A trusted operator defines a finite workflow in a manifest. The agent can submit only a ticket number. The runtime decides whether to authorize one dispatch. Your host performs the operation and records the outcome.
 
-## Pilot release · 1.0.0-rc.1
+## Pilot release · 1.0.0-rc.2
+
+[Operator controls](team/CONSOLE.md) · [100-client drill](team/LOAD.md) · [Shared budget proofs](proof/TEAM.md) · [Client profiles](FIREWALL.md#install) · [Upgrade PostgreSQL](team/README.md#upgrade-from-rc1)
+
+**Upgrade all API and worker instances together.** Pause prevents future grants on one workflow. A previously authorized tool can still run.
 
 [Team console tour](https://asdat.github.io/rattle-agent-runtime/team-guide.html) · [Compose and Helm](deploy/README.md) · [Review a policy batch](team/POLICY.md) · [Chat approvals](team/APPROVALS.md) · [Tracing](team/TELEMETRY.md) · [Review checklist](SECURITY.md)
 
@@ -87,7 +91,7 @@ See [the integration guide](INTEGRATION.md) for REST, MCP over stdio, Python, Ty
 ## What the proofs cover
 
 - [Native Rattle](.github/workflows/native.yml) builds sixteen original libraries with AnTT. Their total functions specify acceptance, rejection and returned values. The workflow runs when native sources or build rules change.
-- [Z3](proof/verify.py) checks all unsigned 64-bit inputs against independent specifications. It checks contracts and overflow, compares restricted source semantics with checked Rust MIR, then drives the same pure composition and receipt functions used by the host with symbolic inputs. The 70 queries, including [recovery](proof/recovery.py) and [proxy composition](proof/proxy.py), include atomic denial, exact debit, increasing tickets, single flight, receipt binding, exhaustion and stage order.
+- [Z3](proof/verify.py) checks all unsigned 64-bit inputs against independent specifications. It checks contracts and overflow, compares restricted source semantics with checked Rust MIR, then drives the same pure composition and receipt functions used by the host with symbolic inputs. The 80 queries, including [serialized team decisions](proof/TEAM.md), [recovery](proof/recovery.py) and [proxy composition](proof/proxy.py), include atomic denial, exact debit, increasing tickets, single flight, receipt binding, exhaustion and stage order.
 - [Sixteen deliberately broken rules](proof/mutations.py) must each produce a counterexample. [Integration tests](tests/test_runtime.py) exercise real adapters, twelve simultaneous requests against one ticket and a process restart. The [expected transcript](VERIFICATION.txt) and downloadable CI evidence make the checks reproducible.
 
 ```sh

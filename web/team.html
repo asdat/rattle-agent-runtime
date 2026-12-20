@@ -44,7 +44,18 @@ dd{font-size:26px;font-weight:650;letter-spacing:-.03em;overflow-wrap:anywhere}
 #flows [aria-current=true]{background:var(--ink);color:white}
 #flows [aria-current=true] small{color:var(--lime)}
 #flows small{font-size:11px}
-#balances{font-size:14px;margin:2px 0 18px}
+#budget{background:white;border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+#budget p{font-size:14px;margin:0}
+progress{display:block;width:100%;height:10px;margin:10px 0;accent-color:var(--green)}
+progress.low{accent-color:var(--warn)}
+details{margin:12px 0 20px;font-size:14px}
+summary{cursor:pointer;color:var(--warn);font-weight:650;width:fit-content}
+details ol{padding-left:22px}
+details li{margin:6px 0}
+#dispatch{font-size:14px}
+#dispatch span{flex:1;min-width:170px}
+#dispatch button{color:var(--warn);border-color:currentColor}
+#impact{color:var(--green);font-weight:650}
 #pending{background:#fff1d2;color:#6b3705;padding:16px 18px;border-left:4px solid #cc7025;margin-bottom:20px}
 #pending p{color:inherit;margin:4px 0 10px}
 nav{border-bottom:1px solid #bdcbc4;margin-bottom:16px}
@@ -108,10 +119,23 @@ dialog input{width:100%;margin-top:6px}
   <aside><small>Workflows</small><div id="flows"></div></aside>
   <article>
    <div class="row"><h2 id="name"></h2><small id="phase" class="push"></small></div>
-   <p id="balances"></p>
+   <section id="budget" aria-label="Workflow budget">
+    <div class="row"><strong id="remaining"></strong><small class="push" id="spent"></small></div>
+    <progress id="usage" aria-label="Credits spent" max="10000"></progress>
+    <p id="balances"></p>
+   </section>
+   <div id="dispatch" class="row"></div>
+   <details id="emergency">
+    <summary>Emergency stop instructions</summary>
+    <ol>
+     <li>Pause the affected workflow and verify its status. Ask the deployment owner to stop producers and workers on all replicas for a system-wide stop. Pausing cannot cancel a previously granted operation.</li>
+     <li>Preserve the ledger and provider records. Check every open ticket with the provider before recording its outcome. Leave uncertain tickets unresolved.</li>
+     <li>Verify upstream health before resetting an open circuit breaker. Resume only after reconciliation and incident review.</li>
+    </ol>
+   </details>
    <section id="pending" hidden></section>
    <nav aria-label="Workflow details">
-    <button id="tickets">Tickets</button><button id="events">Decision log</button>
+    <button id="tickets">Tickets</button><button id="queue">Needs approval</button><button id="events">Decision log</button>
    </nav>
    <div class="row">
     <input type="search" id="filter" placeholder="Search tickets or tools" aria-label="Search rows">
@@ -131,6 +155,7 @@ dialog input{width:100%;margin-top:6px}
   <small>Operator review</small>
   <h2 id="title"></h2>
   <p id="context"></p>
+  <p id="impact"></p>
   <pre id="arguments"></pre>
   <b id="instruction"></b>
   <p id="effect"></p>
@@ -155,12 +180,19 @@ let key='',data=null,selected='',tab='tickets',pendingAction=null,busy=false
 const dialog=$('dialog')
 const flow=()=>data.workflows.find(w=>w.name===selected)
 const units=n=>BigInt(n).toLocaleString('en-US')
+const needsApproval=(w,t)=>BigInt(t.ticket)>BigInt(w.state.last)&&!t.approved&&BigInt(t.risk)>=BigInt(t.threshold)
+const available=w=>BigInt(w.state.personal)+BigInt(w.state.shared)
 function logout(){
+ tab='tickets'
+ $('#emergency').open=false
+ $('#usage').removeAttribute('value')
+ $('#usage').removeAttribute('aria-valuetext')
+ $('#queue').textContent='Needs approval'
  key='';data=null;selected='';pendingAction=null
  dialog.close()
  $('#login').hidden=false
  $('#workspace').hidden=$('#disconnect').hidden=true
- for(const s of ['#identity','#metrics','#flows','#name','#phase','#balances','#pending','tbody','#agent','#message','#context','#arguments','#instruction','#title','#effect']) $(s).replaceChildren()
+ for(const s of ['#dispatch','#remaining','#spent','#impact','#count','#sync','#identity','#metrics','#flows','#name','#phase','#balances','#pending','tbody','#agent','#message','#context','#arguments','#instruction','#title','#effect']) $(s).replaceChildren()
  $('#filter').value=$('#key').value=''
 }
 async function request(path,body){
@@ -245,13 +277,28 @@ function select(w){
  $('#flows').replaceChildren()
  for(const entry of data.workflows){
   const b=action(entry.name,()=>select(entry))
-  b.append(el('small',entry.phase+' · '+units(entry.spent)+' spent'))
+  const waiting=entry.tickets.filter(t=>needsApproval(entry,t)).length
+  b.append(el('small',(entry.paused?'Paused':entry.phase)+' · '+units(entry.spent)+' spent'+(waiting?' · '+waiting+' to review':'')))
   b.setAttribute('aria-current',String(entry===w))
   $('#flows').append(b)
  }
  $('#name').textContent=w.name
  $('#phase').textContent=w.phase+' · revision '+w.cursor
- $('#balances').textContent='Private '+units(w.state.personal)+'   /   Shared '+units(w.state.shared)+'   /   Completed stages '+units(w.state.completed)
+ const remaining=available(w),spent=BigInt(w.spent),total=remaining+spent
+ $('#remaining').textContent=units(remaining)+' credits left'
+ $('#spent').textContent=units(spent)+' of '+units(total)+' spent'
+ const bar=$('#usage')
+ bar.value=total?Number(spent*10000n/total):0
+ bar.setAttribute('aria-valuetext',$('#spent').textContent)
+ bar.classList.toggle('low',remaining*10n<=total)
+ $('#queue').textContent='Needs approval ('+w.tickets.filter(t=>needsApproval(w,t)).length+')'
+ $('#balances').textContent='Private '+units(w.state.personal)+'   /   Shared '+units(w.state.shared)+'   /   Completed stages '+units(w.state.completed)+'   /   Failures '+units(w.state.failures)+' of '+units(w.failure_threshold)
+ const dispatch=$('#dispatch')
+ dispatch.replaceChildren()
+ if(typeof w.paused==='boolean'){
+  dispatch.append(el('span',w.paused?'Paused · New grants and approvals are blocked. Existing grants may still run.':'Manual pause is off. Policy checks still apply.'))
+  if(data.role==='operator')dispatch.append(action(w.paused?'Resume workflow':'Pause workflow',()=>review(w,w.paused?'resume':'pause','0')))
+ }
  const panel=$('#pending')
  panel.replaceChildren()
  panel.hidden=w.phase==='idle'
@@ -275,7 +322,8 @@ function select(w){
 }
 function display(reset){
  const w=flow(),history=tab==='events'
- $('#tickets').setAttribute('aria-pressed',String(!history))
+ $('#tickets').setAttribute('aria-pressed',String(tab==='tickets'))
+ $('#queue').setAttribute('aria-pressed',String(tab==='queue'))
  $('#events').setAttribute('aria-pressed',String(history))
  const picker=$('#agent'),prior=picker.value
  picker.replaceChildren(new Option('All callers',''))
@@ -293,7 +341,8 @@ function rows(){
  const w=flow(),q=$('#filter').value.trim().toLowerCase(),caller=$('#agent').value
  const body=$('tbody')
  body.replaceChildren()
- for(const t of w[tab]){
+ for(const t of tab==='events'?w.events:w.tickets){
+  if(tab==='queue'&&!needsApproval(w,t))continue
   if(caller&&t.caller!==caller)continue
   const fields=tab==='events'?
    [t.seq,t.kind,t.ticket,t.caller,t.blocked.join(', ')||'—',t.time?new Date(t.time*1000).toISOString().slice(0,19).replace('T',' '):'—']:
@@ -301,11 +350,12 @@ function rows(){
   if(!fields.join(' ').toLowerCase().includes(q))continue
   const row=body.insertRow()
   for(const v of fields)row.append(el('td',v))
-  if(tab==='tickets'){
+  if(tab!=='events'){
    const cell=row.insertCell()
    if(BigInt(t.ticket)<=BigInt(w.state.last))cell.textContent=t.ticket===w.state.last&&w.phase!=='idle'?w.phase:'Closed'
    else if(t.approved)cell.textContent='Approved'
    else if(BigInt(t.risk)<BigInt(t.threshold))cell.textContent='Standard'
+   else if(w.paused)cell.textContent='Review paused'
    else if(data.role==='operator')cell.append(action('Review',()=>review(w,'approve',t.ticket)))
    else cell.textContent='Approval needed'
   }else if(['deny','failure','unknown'].includes(t.kind))row.cells[1].className='emphasis'
@@ -321,13 +371,23 @@ function review(w,kind,ticket){
  }
  const t=w.tickets.find(t=>t.ticket===ticket)
  const recovery=kind==='recover'
- $('#arguments').hidden=recovery
- $('#arguments').textContent=recovery?'':t.arguments_json
+ const control=kind==='pause'||kind==='resume'
+ const impact=$('#impact')
+ impact.hidden=kind!=='approve'
+ impact.textContent=''
+ if(!impact.hidden){
+  const balance=available(w),cost=BigInt(t.cost),personal=BigInt(w.state.personal)
+  const shared=cost>personal?cost-personal:0n
+  impact.textContent=cost>balance?'Insufficient credits at this revision.':
+   'If granted now, '+units(cost-shared)+' private and '+units(shared)+' shared credits would be used. '+units(balance-cost)+' would remain.'
+ }
+ $('#arguments').hidden=recovery||control
+ $('#arguments').textContent=recovery||control?'':t.arguments_json
  const label=kind==='approve'?'Approve ticket':'Record '+kind
  $('#title').textContent=label+' #'+ticket
- $('#context').textContent=recovery?'':w.name+' · '+t.tool+' · Caller '+t.caller+' · '+units(t.cost)+' credits'
+ $('#context').textContent=recovery||control?'':w.name+' · '+t.tool+' · Caller '+t.caller+' · '+units(t.cost)+' credits'
  $('#instruction').textContent=kind==='approve'?'Check the bound arguments in the trusted manifest before approving.':'Check the upstream receipt and match it to this ticket.'
- $('#effect').textContent=kind==='approve'?'Approval permits a later request to pass the review check. Other rules still apply.':'This closes the pending decision and leaves the original charge in place.'
+ $('#effect').textContent=kind==='approve'?'Approval does not spend or reserve credits. A later request must still pass all other checks.':'This closes the pending decision and leaves the original charge in place.'
  if(recovery){
   $('#title').textContent='Reset circuit breaker'
   $('#context').textContent=w.name+' · '+w.state.failures+' failures'
@@ -335,6 +395,14 @@ function review(w,kind,ticket){
   $('#effect').textContent='This resets the failure counter to zero.'
  }
  $('#confirm').textContent=recovery?'Reset breaker':label
+ if(control){
+  const pause=kind==='pause'
+  $('#title').textContent=pause?'Pause this workflow?':'Resume this workflow?'
+  $('#context').textContent=w.name+' · revision '+w.cursor
+  $('#instruction').textContent=pause?'Block new grants and approvals for this workflow only.':'Allow new requests and approvals subject to all policy checks.'
+  $('#effect').textContent=pause?'Already granted operations can still run. Existing approvals remain valid. You can still record receipts.':'Existing approvals remain valid. Verify the incident is resolved before resuming.'
+  $('#confirm').textContent=pause?'Confirm pause':'Confirm resume'
+ }
  $('#verified').checked=false
  pendingAction={workflow:w.name,cursor:w.cursor,kind,ticket}
  dialog.showModal()
@@ -358,7 +426,7 @@ $('#cancel').onclick=()=>dialog.close()
 $('#disconnect').onclick=logout
 $('#refresh').onclick=()=>sync()
 $('#filter').oninput=$('#agent').onchange=rows
-for(const name of ['tickets','events'])$('#'+name).onclick=()=>{tab=name;display(true)}
+for(const name of ['tickets','queue','events'])$('#'+name).onclick=()=>{tab=name;display(true)}
 window.addEventListener('pagehide',logout)
 </script>
 </html>

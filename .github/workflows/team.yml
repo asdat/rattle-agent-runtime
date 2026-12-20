@@ -46,3 +46,11 @@ jobs:
         run: |
           export PATH="/usr/lib/postgresql/16/bin:$PATH"
           python -m tests.restore_drill
+      - name: Race 100 callers over 10000 ledger admissions and restart a crashed worker
+        shell: bash
+        run: python -m tests.load_drill | tee build/team-load.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: team-load
+          path: build/team-load.json
+          if-no-files-found: error

@@ -15,6 +15,7 @@ def metrics(snapshot):
         ("events_total", "counter"),
         ("credits_spent", "gauge"),
         ("pending", "gauge"),
+        ("paused", "gauge"),
         ("unknown", "gauge"),
     ]:
         key = "rattle_" + field
@@ -32,6 +33,8 @@ def metrics(snapshot):
                     if field == "credits_spent"
                     else flow["state"]["pending"]
                     if field == "pending"
+                    else flow.get("paused", False)
+                    if field == "paused"
                     else flow["phase"] == "unknown"
                 )
                 lines.append(f"{key}{{{base}}} {int(value)}")

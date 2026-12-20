@@ -11,12 +11,14 @@ const fs=require('node:fs')
   await page.getByText('Connect',{exact:true}).click()
   await page.getByRole('button',{name:new RegExp(process.env.TEST_WORKFLOW)}).click()
   await page.getByText(/Outcome unknown/).waitFor()
-  for(const name of ['Record success','Review']){
+  for(const name of ['Pause workflow','Record success','Resume workflow','Review']){
    await page.getByRole('button',{name,exact:true}).click()
    await page.getByRole('checkbox').check()
    await page.locator('#confirm').click()
    await page.locator('dialog').waitFor({state:'hidden'})
-   if(name==='Record success')await page.getByText(/revision 3/).waitFor()
+   if(name==='Pause workflow')await page.getByText('Review paused',{exact:true}).waitFor()
+   if(name==='Record success')await page.getByText(/revision 4/).waitFor()
+   if(name==='Resume workflow')await page.getByText(/revision 5/).waitFor()
   }
   await page.getByText('Approved',{exact:true}).waitFor()
  }finally{await browser.close()}

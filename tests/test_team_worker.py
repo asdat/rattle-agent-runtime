@@ -32,6 +32,14 @@ class Worker(unittest.IsolatedAsyncioTestCase):
     async def send(self, index=0):
         return await dispatch(DSN, IDS, IDS[index]["token"], self.name, "2")
 
+    async def test_paused(self):
+        execute(DSN, self.name, "operator", "11", "pause", {"ticket": "0", "cursor": 0})
+        r = await self.send()
+        self.assertEqual(r["kind"], "deny")
+        self.assertIn("paused", r["blocked"])
+        self.assertNotIn("command", r)
+        self.assertEqual(self.workflow()["spent"], "0")
+
     async def test_real_mcp(self):
         with self.assertRaises(PermissionError):
             await self.send(1)

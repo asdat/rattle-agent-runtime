@@ -11,7 +11,10 @@ From the unpacked source with Python 3.12, venv and Rust 1.92.0 run `./install.s
 - **Claude Code** — run the printed Claude command or merge the generated `build/clients/.mcp.json` into trusted project settings.
 - **Codex** — run the printed Codex command or merge `build/clients/codex.toml` into your MCP configuration.
 - **Cursor** — merge `build/clients/cursor.json` into `.cursor/mcp.json` and enable the server.
+- **Gemini CLI** — merge the server entry from `build/clients/gemini.json` into the [MCP settings](https://geminicli.com/docs/tools/mcp-server/) in `.gemini/settings.json` in a trusted workspace. Keep approval prompts enabled.
 - **Other stdio clients** — use the absolute virtual environment interpreter and arguments from the generated JSON.
+
+All four profiles target the same demo caller and database. Do not overwrite another configuration or assume that switching clients resets ticket history. Run `.venv/bin/python -m unittest tests.test_profiles` after building to exercise discovery, a grant and a denied replay for each parsed launch command with a fresh database. This checks stdio through the Python MCP SDK. It does not automate the four client interfaces. See [live client observations](CRASH_LAB.md).
 
 Use a separate operating system identity or restricted host for real actions. A local agent with shell access to the database, operator tools, credentials or upstream executable can bypass the policy. Do not expose that access.
 

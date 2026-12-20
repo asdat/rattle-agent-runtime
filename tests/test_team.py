@@ -43,6 +43,34 @@ class Team(unittest.TestCase):
             self.base + action, json={"ticket": ticket, **extra}, headers=auth(role)
         )
 
+    def test_control(self):
+        for role in (0, 2):
+            for action in ("pause", "resume"):
+                self.assertEqual(
+                    self.post(action, "0", role, cursor=0).status_code, 403
+                )
+        self.assertEqual(self.post("pause", "2", 1, cursor=0).status_code, 400)
+        self.assertEqual(self.post("pause", "0", 1, cursor=0).status_code, 200)
+        self.assertTrue(self.workflow(2)["paused"])
+        self.assertEqual(self.post("approve", "5", 1, cursor=1).status_code, 409)
+        self.assertFalse(self.post("dry-run").json()["would_allow"])
+        other = self.peer.post(
+            self.base + "admit", headers=auth(0), json={"ticket": "2"}
+        )
+        self.assertEqual(other.json()["blocked"], ["paused"])
+        self.assertEqual(self.workflow()["spent"], "0")
+        self.assertEqual(self.post("resume", "0", 1, cursor=1).status_code, 409)
+        self.assertEqual(self.post("resume", "0", 1, cursor=2).status_code, 200)
+        self.assertTrue(self.post("admit").json()["allowed"])
+        self.assertEqual(self.post("pause", "0", 1, cursor=4).status_code, 200)
+        self.assertEqual(self.post("unknown").json()["phase"], "unknown")
+        self.assertEqual(self.post("success", role=1, cursor=6).status_code, 200)
+        w = self.workflow()
+        self.assertTrue(w["paused"])
+        self.assertEqual(w["spent"], "25")
+        self.assertEqual(w["phase"], "idle")
+        self.assertEqual(w["totals"]["pause"], 2)
+
     def test_auth(self):
         self.assertEqual(self.app.get("/healthz").status_code, 200)
         self.assertEqual(self.app.get("/v1/status").status_code, 401)
@@ -129,3 +157,26 @@ class Team(unittest.TestCase):
         self.assertEqual(flow["spent"], "75")
         self.assertEqual(flow["state"]["completed"], "0")
         self.assertEqual(flow["state"]["failures"], "0")
+
+
+@unittest.skipUnless(DSN, "requires RATTLE_TEST_DATABASE_URL")
+class Upgrade(unittest.TestCase):
+    def test_existing_rows(self):
+        from pathlib import Path
+
+        with connect(DSN) as db:
+            db.autocommit = True
+            db.execute("CREATE TEMP TABLE rattle_workflow (name text PRIMARY KEY)")
+            db.execute(
+                "CREATE TEMP TABLE rattle_event (kind text CHECK (kind IN ('grant','deny')))"
+            )
+            db.execute("INSERT INTO rattle_workflow VALUES ('existing')")
+            db.execute("INSERT INTO rattle_event VALUES ('grant')")
+            db.execute(Path("team/upgrade-pause.sql").read_text())
+            self.assertFalse(
+                db.execute("SELECT paused FROM rattle_workflow").fetchone()["paused"]
+            )
+            db.execute("INSERT INTO rattle_event VALUES ('pause'), ('resume')")
+            self.assertEqual(
+                db.execute("SELECT count(*) AS n FROM rattle_event").fetchone()["n"], 3
+            )

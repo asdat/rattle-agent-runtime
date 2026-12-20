@@ -2,6 +2,10 @@
 
 Use this service for a small trusted team. Multiple API processes share one PostgreSQL database. Each workflow has one immutable manifest, one balance and one ordered event stream. The HTTP API never accepts arbitrary tool parameters or caller IDs. The trusted worker can execute an operator-bound MCP tool.
 
+## Upgrade from rc.1
+
+Back up the database, stop ingress and all API, approval and worker instances, and check for outstanding grants. With a trusted PostgreSQL service profile targeting that database, run `psql -X -v ON_ERROR_STOP=1 -f team/upgrade-pause.sql` once. Deploy the new code on **all** instances before allowing requests. Old binaries ignore pauses. Check the workflow status and history before reopening traffic. New databases already include this change. Do not apply the upgrade to a fresh schema.
+
 ## Run locally
 
 Use Python 3.12, Rust 1.92.0 and an empty, private PostgreSQL 16 database. Run these commands from the repository root in an activated virtual environment. Set `RATTLE_DATABASE_URL` using a secret manager or a PostgreSQL service file. The example uses a local Unix socket with an existing database named `rattle_team`.
@@ -66,6 +70,7 @@ Send `Authorization: Bearer <token>` and JSON for POST. All tickets are canonica
 | POST /v1/demo/unknown | Agent | Report an uncertain result for the pending ticket, e.g. `{"ticket":"2"}`. |
 | POST /v1/demo/approve | Operator | Send `{"ticket":"5","cursor":0}` using the current workflow cursor. |
 | POST /v1/demo/success or /v1/demo/failure | Operator | Confirm an independently verified receipt for a matching pending ticket with the current cursor. |
+| POST /v1/demo/pause or /v1/demo/resume | Operator | Send `{"ticket":"0","cursor":3}` with the current cursor. [Read the operational limits](CONSOLE.md). |
 | POST /v1/demo/recover | Operator | Send `{"ticket":"0","cursor":3}` with the current cursor after checking upstream health. |
 
 Operator actions require a fresh numeric cursor. A 409 means refresh and review again. Requests without authorization return 401, and a wrong role returns 403. The agent cannot manually admit or mark unknown on a worker-bound workflow. An admission response lost in transit is ambiguous. Check the original operation before taking any action. History is scoped to one workflow. Never reinitialize a workflow under another name to bypass a pending operation.

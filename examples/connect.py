@@ -1,21 +1,33 @@
-"""Generate client entries without changing the user's existing configuration."""
+"""Generate client entries without changing existing client settings."""
+
 import json
-from pathlib import Path
 import shlex
 import sys
 import tomllib
+from pathlib import Path
 
-root=Path(__file__).resolve().parents[1]
-out=root/'build/clients'
-out.mkdir(parents=True,exist_ok=True)
-args=[str(root/'gateway.py'),'--db',str(root/'local/proxy.db'),'serve','10']
-entry={'command':sys.executable,'args':args}
-value=json.dumps({'mcpServers':{'rattle-firewall':entry}},indent=2,ensure_ascii=False)+'\n'
-for filename in ('cursor.json','.mcp.json'):
-    (out/filename).write_text(value)
-toml='[mcp_servers.rattle-firewall]\n'+''.join(k+' = '+json.dumps(v,ensure_ascii=False)+'\n' for k,v in entry.items())
-assert tomllib.loads(toml)['mcp_servers']['rattle-firewall']==entry
-(out/'codex.toml').write_text(toml)
-print('Merge only into trusted workspace settings. Client entries are in',out)
-for cli in ('claude','codex'):
-    print(shlex.join([cli,'mcp','add','rattle-firewall','--',sys.executable,*args]))
+ROOT = Path(__file__).resolve().parents[1]
+NAME = "rattle-firewall"
+
+
+def generate(out, db):
+    out.mkdir(parents=True, exist_ok=True)
+    args = [str(ROOT / "gateway.py"), "--db", str(db.resolve()), "serve", "10"]
+    entry = {"command": sys.executable, "args": args}
+    value = json.dumps({"mcpServers": {NAME: entry}}, indent=2, ensure_ascii=False)
+    for filename in ("cursor.json", ".mcp.json", "gemini.json"):
+        (out / filename).write_text(value + "\n")
+    toml = f"[mcp_servers.{NAME}]\n" + "".join(
+        k + " = " + json.dumps(v, ensure_ascii=False) + "\n" for k, v in entry.items()
+    )
+    assert tomllib.loads(toml)["mcp_servers"][NAME] == entry
+    (out / "codex.toml").write_text(toml)
+    return [sys.executable, *args]
+
+
+if __name__ == "__main__":
+    out = ROOT / "build/clients"
+    command = generate(out, ROOT / "local/proxy.db")
+    print("Merge only into trusted workspace settings. Client entries are in", out)
+    for cli in ("claude", "codex"):
+        print(shlex.join([cli, "mcp", "add", NAME, "--", *command]))

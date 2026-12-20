@@ -1,0 +1,23 @@
+# PostgreSQL contention and worker recovery
+
+The [team workflow](../.github/workflows/team.yml) runs [this drill](../tests/load_drill.py) on PostgreSQL 16. Download the `team-load` artifact for that runner's measurements. For local reproduction, follow the [team setup](README.md) through the build step and point `RATTLE_TEST_DATABASE_URL` at a **disposable** database using an account that can create tables. Run from the repository root.
+
+```sh
+python -m tests.load_drill
+```
+
+The drill creates 21 uniquely named workflows and leaves them in the test database for inspection. Discard the database after use.
+
+## Admissions under contention
+
+100 threads with distinct synthetic caller IDs start together. Five agents compete for each of 20 independent workflows. Each agent submits its own eligible first-stage ticket 100 times. A semaphore limits simultaneous database operations to 32. Each request opens a fresh connection, locks its workflow and executes the compiled policy through the team ledger.
+
+The first grant leaves its workflow pending throughout the burst. The drill checks all 10,000 audit snapshots, caller and ticket bindings, consecutive cursors, and agreement between responses and stored grants. It requires exactly 20 grants and 9,980 denials. Each workflow must spend 25 personal credits once and keep its 50 shared credits untouched.
+
+Timing includes queueing for a slot and connection setup. It excludes fixture setup, audit inspection and the restart check. The median and nearest-rank p95 describe this denial-heavy workload. HTTP, authentication, model calls, successful tool throughput and replication are outside the measurement.
+
+## Separate post-effect crash
+
+A trusted worker invokes a synthetic MCP formatter that appends and syncs one line per call without deduplication. The test process exits abruptly after a successful tool response, immediately before saving its receipt. A fresh worker retries the same ticket while pending. After confirming the single durable effect, the harness submits a success receipt as an operator and starts another fresh worker with the same ticket.
+
+Both retries must be denied. The audit must read grant, denial, success, denial with one effect, one 25-credit charge, one completed stage and no pending dispatch. The PostgreSQL server stays online throughout this check. See the [restore drill](../tests/restore_drill.py) for snapshot recovery.

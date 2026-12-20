@@ -68,6 +68,16 @@ audit_exhaustion UNSAT
 recovery_unresolved UNSAT
 recovery_settle_once UNSAT
 recovery_no_redispatch UNSAT
+team_budget_step UNSAT
+team_pending_exclusion UNSAT
+team_receipt_step UNSAT
+team_post_crash_replay UNSAT
+team_two_debits_success UNSAT
+team_two_debits_failure UNSAT
+team_cursor_fence UNSAT
+team_abort_atomicity UNSAT
+team_stale_operator UNSAT
+team_paused_budget UNSAT
 audit mutant detected
 delegation mutant detected
 escalation mutant detected

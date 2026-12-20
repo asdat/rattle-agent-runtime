@@ -78,7 +78,11 @@ def execute(dsn, name, role, caller, action, body):
     caller_id = parse_ticket(caller)
     privileged = role == "operator"
     if not (
-        (privileged and action in ("approve", "success", "failure", "recover"))
+        (
+            privileged
+            and action
+            in ("approve", "success", "failure", "recover", "pause", "resume")
+        )
         or (role == "agent" and action in ("dry-run", "admit", "unknown"))
         or (role == "worker" and action in ("admit", "success", "unknown"))
     ):
@@ -87,7 +91,10 @@ def execute(dsn, name, role, caller, action, body):
     if type(body) is not dict or set(body) != fields:
         raise ValueError
     key = body["ticket"]
-    ticket = 0 if key == "0" and action == "recover" else parse_ticket(key)
+    control = action in ("recover", "pause", "resume")
+    if control and key != "0":
+        raise ValueError("control actions require ticket zero")
+    ticket = 0 if control else parse_ticket(key)
     with connect(dsn) as db:
         row = db.execute(
             "SELECT * FROM rattle_workflow WHERE name=%s FOR UPDATE", (name,)
@@ -116,7 +123,8 @@ def execute(dsn, name, role, caller, action, body):
         validate(policy, POLICY)
         if privileged and (type(body["cursor"]) is not int or body["cursor"] != cursor):
             raise Conflict("stale cursor")
-        if action != "recover":
+        paused = row["paused"]
+        if not control:
             route = manifest["routes"].get(key)
             if not route:
                 if role == "agent":
@@ -144,6 +152,9 @@ def execute(dsn, name, role, caller, action, body):
                 tick,
             )
             blocked = [k for k, v in gates.items() if not v[-1]]
+            if paused:
+                blocked.append("paused")
+                ok = False
             if action == "dry-run":
                 return {
                     "kind": action,
@@ -155,7 +166,13 @@ def execute(dsn, name, role, caller, action, body):
             kind = "grant" if ok else "deny"
             if ok:
                 state, phase = updated, "pending"
+        elif action in ("pause", "resume"):
+            if paused == (action == "pause"):
+                raise Conflict("control already applied")
+            paused = action == "pause"
         elif action == "approve":
+            if paused:
+                raise Conflict("workflow paused")
             if approved or ticket <= state["last"]:
                 raise Conflict("already approved or stale")
         elif action == "unknown":
@@ -188,8 +205,8 @@ def execute(dsn, name, role, caller, action, body):
             (name, seq, kind, key, caller, tick, Jsonb(blocked), Jsonb(state)),
         )
         db.execute(
-            "UPDATE rattle_workflow SET state=%s,phase=%s,cursor=%s WHERE name=%s",
-            (Jsonb(state), phase, seq, name),
+            "UPDATE rattle_workflow SET state=%s,phase=%s,cursor=%s,paused=%s WHERE name=%s",
+            (Jsonb(state), phase, seq, paused, name),
         )
         response = {
             "kind": kind,
@@ -270,6 +287,7 @@ def status(dsn, role, caller):
                     "name": name,
                     "cursor": row["cursor"],
                     "phase": row["phase"],
+                    "paused": row["paused"],
                     "failure_threshold": str(m["policy"]["threshold"]),
                     "state": {k: str(v) for k, v in s.items()},
                     "spent": str(spent),
