@@ -1,0 +1,25 @@
+name: Kubernetes pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, test/rc4-kube]
+    paths: ['deploy/**', '.github/workflows/kind.yml', '.github/workflows/pinned.yml']
+permissions:
+  contents: read
+jobs:
+  cluster:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test a private single-node cluster and replace an API pod
+        shell: bash
+        run: |
+          if ! command -v kind; then
+            go install sigs.k8s.io/kind@v0.30.0
+            export PATH="$(go env GOPATH)/bin:$PATH"
+          fi
+          export EXPECTED_REVISION=$(awk '/^      EXPECTED_REVISION: /{print $2}' .github/workflows/pinned.yml)
+          bash deploy/kind.sh
