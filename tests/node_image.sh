@@ -33,7 +33,7 @@ cp /usr/bin/setpriv "$root/bin/drop-privileges"
 ldd "$pg/postgres" /usr/bin/setpriv | awk '/=> \//{print $3} NF > 1 && $1 ~ /^\//{print $1}' | while read -r lib; do
     cp -L --parents "$lib" "$root"
 done
-cp -r --parents "$(pg_config --sharedir)" /usr/share/zoneinfo "$root"
+cp -r --parents "$(pg_config --pkglibdir)" "$(pg_config --sharedir)" /usr/share/zoneinfo "$root"
 printf 'root:x:0:0:root:/:/bin/sh\npostgres:x:1001:1001:postgres:/data:/bin/sh\n' >"$root/etc/passwd"
 printf 'root:x:0:\npostgres:x:1001:\n' >"$root/etc/group"
 umask 077
