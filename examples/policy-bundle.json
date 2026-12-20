@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "workflows": {
+    "daily-reports-v1": {
+      "manifest": "policy.yaml",
+      "mode": "decision"
+    },
+    "review-reports-v1": {
+      "manifest": "firewall.json",
+      "mode": "decision"
+    }
+  }
+}

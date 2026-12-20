@@ -32,8 +32,7 @@ def check_name(name):
         raise ValueError("invalid workflow name")
 
 
-def initialize(dsn, name, manifest, command=None):
-    check_name(name)
+def initial_state(manifest):
     validate(manifest["policy"], POLICY)
     state = dict.fromkeys(STATE, 0)
     state.update(personal=manifest["personal"], shared=manifest["shared"])
@@ -55,6 +54,12 @@ def initialize(dsn, name, manifest, command=None):
             raise ValueError("invalid route")
     if not seen or seen != set(manifest["routes"]):
         raise ValueError("unbound routes")
+    return state
+
+
+def initialize(dsn, name, manifest, command=None):
+    check_name(name)
+    state = initial_state(manifest)
     with connect(dsn) as db:
         db.execute(Path(__file__).with_name("schema.sql").read_text())
         db.execute(
