@@ -35,8 +35,9 @@ class Worker(unittest.IsolatedAsyncioTestCase):
     async def test_real_mcp(self):
         with self.assertRaises(PermissionError):
             await self.send(1)
-        with self.assertRaises(PermissionError):
-            execute(DSN, self.name, "agent", "10", "admit", {"ticket": "2"})
+        for action in ("admit", "unknown", "success", "failure", "recover", "approve"):
+            with self.assertRaises(PermissionError):
+                execute(DSN, self.name, "agent", "10", action, {"ticket": "2"})
         result = await self.send()
         self.assertEqual(result["kind"], "success")
         self.assertEqual(result["content"], ["REPORT / STAGE 1"])

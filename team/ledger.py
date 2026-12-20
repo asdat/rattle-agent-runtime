@@ -88,6 +88,8 @@ def execute(dsn, name, role, caller, action, body):
             "SELECT * FROM rattle_workflow WHERE name=%s FOR UPDATE", (name,)
         ).fetchone()
         if not row:
+            if role == "agent":
+                raise PermissionError
             raise LookupError
         manifest, state, cursor, phase = (
             row[k] for k in ("manifest", "state", "cursor", "phase")
@@ -112,6 +114,8 @@ def execute(dsn, name, role, caller, action, body):
         if action != "recover":
             route = manifest["routes"].get(key)
             if not route:
+                if role == "agent":
+                    raise PermissionError
                 raise LookupError
             if not privileged and route["context"]["sender"] != caller_id:
                 raise PermissionError
@@ -190,6 +194,10 @@ def execute(dsn, name, role, caller, action, body):
             "cursor": seq,
             "phase": phase,
         }
+        if role == "agent":
+            del response["cursor"]
+            if kind == "deny":
+                del response["phase"]
         if kind == "grant":
             response.update(tool=route["tool"], arguments=route["arguments"])
             if role == "worker":

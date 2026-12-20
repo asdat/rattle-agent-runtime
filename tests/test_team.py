@@ -96,7 +96,11 @@ class Team(unittest.TestCase):
         self.assertEqual(self.post("success", role=1, cursor=3).json()["phase"], "idle")
         self.assertIn("escalation", self.post("admit", "5").json()["blocked"])
         self.assertEqual(self.post("approve", "5", 1, cursor=5).status_code, 200)
-        self.assertTrue(self.post("admit", "5").json()["allowed"])
+        self.assertIn("escalation", self.post("dry-run", "6").json()["blocked"])
+        self.assertEqual(self.post("approve", "5", 1, cursor=6).status_code, 409)
+        grant = self.post("admit", "5").json()
+        self.assertNotIn("cursor", grant)
+        self.assertTrue(grant["allowed"])
         self.assertEqual(self.workflow()["state"]["completed"], "1")
 
     def test_atomic_rollback(self):
@@ -107,3 +111,21 @@ class Team(unittest.TestCase):
         self.assertEqual(self.post("admit").status_code, 503)
         self.assertEqual(self.workflow()["spent"], "0")
         self.assertEqual(self.workflow()["events"], [])
+
+    def test_receipt_recovery_and_retry_limit(self):
+        for start, ticket in [(0, "2"), (2, "3")]:
+            self.assertTrue(self.post("admit", ticket).json()["allowed"])
+            self.assertEqual(
+                self.post("recover", "0", 1, cursor=start + 1).status_code, 409
+            )
+            self.assertEqual(
+                self.post("failure", ticket, 1, cursor=start + 1).status_code, 200
+            )
+        self.assertIn("breaker", self.post("admit", "4").json()["blocked"])
+        self.assertEqual(self.post("recover", "0", 1, cursor=5).status_code, 200)
+        self.assertTrue(self.post("admit", "4").json()["allowed"])
+        flow = self.workflow()
+        self.assertEqual(flow["state"]["attempts"], "3")
+        self.assertEqual(flow["spent"], "75")
+        self.assertEqual(flow["state"]["completed"], "0")
+        self.assertEqual(flow["state"]["failures"], "0")
