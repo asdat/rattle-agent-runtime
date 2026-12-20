@@ -6,11 +6,11 @@ An AI agent asks to spend 25 credits on a tool call. Two reviewers approved it. 
 
 This local reference runtime combines eight Rattle libraries with [Quota Pool](quota/src/lib.rt). A trusted operator defines a finite workflow in a manifest. The agent can submit only a ticket number. The runtime decides whether to authorize one dispatch. Your host performs the operation and records the outcome.
 
-## Pilot release · 1.0.0-rc.2
+## Pilot release · 1.0.0-rc.3
 
 [Operator controls](team/CONSOLE.md) · [100-client drill](team/LOAD.md) · [Shared budget proofs](proof/TEAM.md) · [Client profiles](FIREWALL.md#install) · [Upgrade PostgreSQL](team/README.md#upgrade-from-rc1)
 
-**Upgrade all API and worker instances together.** Pause prevents future grants on one workflow. A previously authorized tool can still run.
+**Upgrade every API, worker, approval receiver and operator host before using [provider receipts](team/RECEIPTS.md).** Earlier releases ignore the binding. The SQLite gateway does not support it. Pause prevents future grants on one workflow. A previously authorized tool can still run.
 
 [Team console tour](https://asdat.github.io/rattle-agent-runtime/team-guide.html) · [Compose and Helm](deploy/README.md) · [Review a policy batch](team/POLICY.md) · [Chat approvals](team/APPROVALS.md) · [Tracing](team/TELEMETRY.md) · [Review checklist](SECURITY.md)
 

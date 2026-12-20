@@ -2,6 +2,20 @@
 
 Use synthetic workflows in a private environment. This release candidate is for evaluation. An independent audit, target-specific access review, load tests and a provider reconciliation drill remain release gates.
 
+## Upgrade to rc.3
+
+Keep admission closed until every API, worker, approval receiver and operator host uses the same reviewed revision. Stop older processes and remove any stale PILOT_IMAGE override. rc.2 workers can ignore receipt requirements. Keep outstanding grants on their original workflows and reconcile them before replacing routes. For rc.1 databases, first follow the [schema upgrade](../team/README.md#upgrade-from-rc1).
+
+The image starts the SQLite gateway by default. The Compose and Helm examples start the team API instead. Neither automatically launches a tool worker or provisions an external provider. Use the same image with an explicit Python entrypoint for the worker and the [operator lookup](../team/RECEIPTS.md). Verify the release digest and revision on each host before opening ingress.
+
+```sh
+docker image inspect "$IMAGE" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}'
+docker run --rm --entrypoint python "$IMAGE" -m team.worker --help
+docker run --rm --entrypoint python "$IMAGE" -m team.receipts --help
+```
+
+Set IMAGE to the pulled digest reference in the release notes. The [CI image check](verify-image.sh) uses a disposable database and synthetic warehouse. It requires the running API image ID to match the build and checks five worker and receipt cases. Deployment-specific controls and provider trust still need local validation.
+
 ## Local Docker Compose
 
 Start in a clean checkout on a non-root account. Use Linux amd64 containers and Docker Compose v2. The generator creates private keys under the ignored local/pilot directory and refuses to replace them. The administrator container is separate. The long-running API uses a database role limited to reads, event inserts and changes to mutable workflow state.
