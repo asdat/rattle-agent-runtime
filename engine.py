@@ -91,9 +91,17 @@ def choose(test, yes, no):
     return yes if test else no
 
 
-def admit(state, policy, request, call=concrete, select=choose):
+def admission_inputs(state, policy, request):
     env = {**state, **policy, **request, "id": request["ticket"]}
-    results = call({name: [env[k] for k in FIELDS[name]] for name in GATES})
+    return {name: [env[k] for k in FIELDS[name]] for name in GATES}
+
+
+def admit(state, policy, request, call=concrete, select=choose):
+    return decide(state, call(admission_inputs(state, policy, request)), call, select)
+
+
+def decide(state, results, call, select):
+    """Combine the nine core votes even when a caller batches additional checks."""
     votes = [results[name][-1] for name in GATES]
     allowed = call({"decision": votes})["decision"][1]
     proposal = dict(

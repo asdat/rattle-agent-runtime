@@ -11,14 +11,23 @@ import time
 from contextlib import closing, contextmanager
 from pathlib import Path
 
-from engine import FIELDS, POLICY, STATE, admit, choose, concrete, finish
+from engine import (
+    FIELDS,
+    POLICY,
+    STATE,
+    admission_inputs,
+    choose,
+    concrete,
+    decide,
+    finish,
+)
 from server import parse_ticket
 from store import init, transaction, validate
 
 CONTEXT = "owner delegated requested expires until risk threshold sender receiver peer channel route".split()
 
 
-def policy_vote(context, ticket, caller, approval, tick, call=concrete):
+def policy_inputs(context, ticket, caller, approval, tick):
     env = {
         **context,
         "ticket": ticket,
@@ -26,29 +35,33 @@ def policy_vote(context, ticket, caller, approval, tick, call=concrete):
         "approval": approval,
         "tick": tick,
     }
-    return call(
-        {
-            k: [env[x] for x in FIELDS[k]]
-            for k in ("delegation", "escalation", "multiagent")
-        }
-    )
+    return {
+        k: [env[x] for x in FIELDS[k]]
+        for k in ("delegation", "escalation", "multiagent")
+    }
+
+
+def policy_vote(context, ticket, caller, approval, tick, call=concrete):
+    return call(policy_inputs(context, ticket, caller, approval, tick))
 
 
 def gate(
     state, policy, req, context, caller, approval, tick, call=concrete, select=choose
 ):
-    ok, proposal, results = admit(state, policy, req, call, select)
-    extra = policy_vote(context, req["ticket"], caller, approval, tick, call)
+    # Build inputs separately: the breaker and escalation thresholds are distinct.
+    inputs = admission_inputs(state, policy, req)
+    inputs.update(policy_inputs(context, req["ticket"], caller, approval, tick))
+    ok, proposal, results = decide(state, call(inputs), call, select)
     accepted = (
         (ok == 1)
-        & (extra["delegation"][1] == 1)
-        & (extra["escalation"][1] == 1)
-        & (extra["multiagent"][1] == 1)
+        & (results["delegation"][1] == 1)
+        & (results["escalation"][1] == 1)
+        & (results["multiagent"][1] == 1)
     )
     return (
         accepted,
         {k: select(accepted, proposal[k], state[k]) for k in STATE},
-        {**results, **extra},
+        results,
     )
 
 

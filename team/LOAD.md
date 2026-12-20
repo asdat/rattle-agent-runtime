@@ -41,3 +41,9 @@ Slot wait ends when a database worker starts the request. Connection time wraps 
 A trusted worker invokes a synthetic MCP formatter that appends and syncs one line per call without deduplication. The test process exits abruptly after a successful tool response, immediately before saving its receipt. A fresh worker retries the same ticket while pending. After confirming the single durable effect, the harness submits a success receipt as an operator and starts another fresh worker with the same ticket.
 
 Both retries must be denied. The audit must read grant, denial, success, denial with one effect, one 25-credit charge, one completed stage and no pending dispatch. The PostgreSQL server stays online throughout this check. See the [restore drill](../tests/restore_drill.py) for snapshot recovery.
+
+## Batched policy evaluation
+
+The gateway builds inputs for the nine core gates and three contextual rules separately, then evaluates them in one rules process. The decision still uses only the nine core votes. Contextual checks retain their own thresholds and vetoes. [The equivalence test](../tests/test_batch.py) compares decisions, resulting state and all votes with separate evaluations.
+
+In two local macOS ARM64 runs of the queued workload, the previous version (9fad576) took 87.86 seconds with 1,128.92 ms p95 latency and 752.84 ms p95 slot wait. The batched version took 61.24 seconds with 691.85 ms p95 latency and 459.80 ms p95 slot wait. Both had 20 grants, 9,980 denials and the expected 500 credits charged. These single observations do not establish a general speedup.
