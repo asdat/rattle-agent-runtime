@@ -1,0 +1,21 @@
+// A confirmed receipt releases its pending ID. Unknown outcomes retain the lock.
+// Status 1 denotes success, 2 confirmed failure. All other values are inconclusive.
+#[total]
+pub fn step(
+    pending: u64, receipt: u64, status: u64,
+) -> (u64, u64)
+    ensures { result.1 ≤ 1 }
+    ensures granted { result.1 ≡ 1 → result.0 ≡ 0 }
+    ensures denied { result.1 ≡ 0 → result.0 ≡ pending }
+    ensures condition_0 { result.1 ≡ 1 → 0 < pending }
+    ensures condition_1 { result.1 ≡ 1 → receipt ≡ pending }
+    ensures condition_2 { result.1 ≡ 1 → 0 < status }
+    ensures condition_3 { result.1 ≡ 1 → status ≤ 2 }
+    ensures complete_0 { 0 < pending → receipt ≡ pending → 0 < status → status ≤ 2 → result.1 ≡ 1 }
+{
+    let reject = (pending, 0);
+    if pending > 0 && receipt == pending && status > 0 && status <= 2 {
+        return (0, 1);
+    }
+    reject
+}
