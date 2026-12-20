@@ -100,7 +100,7 @@ class Integration(unittest.TestCase):
         poll(*args)
         poll(*args)
         self.assertEqual(send.call_count, 2)
-        self.assertIn("ticket 2", send.call_args.args[1])
+        self.assertIn("https://team.example/#reports/2", send.call_args.args[1])
         self.assertRaises(
             ValueError, poll, db, "slack", "http://team.example", "test", send, get
         )

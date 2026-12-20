@@ -2,6 +2,7 @@ name: Firewall container
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     tags: ['v0.4.*', 'v0.5.*', 'v1.*']
 permissions:
   contents: read
@@ -19,6 +20,19 @@ jobs:
           docker run --rm -v workflow:/data firewall init examples/policy.yaml
           docker run --rm -v workflow:/data firewall verify
           docker run --rm -i -v workflow:/data firewall serve 10 </dev/null
+      - name: Exercise private two-worker deployment with PostgreSQL
+        env:
+          PILOT_IMAGE: firewall
+        run: |
+          python3 deploy/init.py
+          pilot() { docker compose --env-file local/pilot/compose.env -f deploy/compose.yaml "$@"; }
+          pilot up -d --wait --wait-timeout 120
+          # Ephemeral test fixture only. Real deployments use an independently reviewed digest.
+          digest=$(pilot run -T --rm admin | python3 -c 'import json,sys; print(json.load(sys.stdin)["digest"])')
+          pilot run -T --rm admin apply examples/policy-bundle.json --digest "$digest"
+          pilot run -T --rm admin inspect "$digest"
+          python3 deploy/smoke.py
+          pilot down
       - name: Export a portable image
         if: startsWith(github.ref, 'refs/tags/v')
         run: |

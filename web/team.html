@@ -212,7 +212,20 @@ async function sync(change){
   }
   $('article').hidden=!ws.length
   if(!ws.length){$('#flows').textContent='No workflows registered.';return}
-  select(flow()||ws.find(w=>w.phase==='unknown')||ws[0])
+  const target=/^#([a-zA-Z0-9_-]+)\/([0-9]+)$/.exec(location.hash)
+  if(target&&!selected){
+   const desired=ws.find(w=>w.name===target[1]&&w.tickets.some(t=>t.ticket===target[2]))
+   if(!desired){logout();$('#message').textContent='Unknown ticket. Check the original alert.';return}
+   tab='tickets'
+   select(desired)
+   for(const row of document.querySelectorAll('tbody tr')){
+    if(row.cells[0].textContent===target[2]){
+     row.style.backgroundColor='#fff0c7'
+     row.scrollIntoView({block:'center'})
+    }
+   }
+   history.replaceState(null,'',location.pathname)
+  }else select(flow()||ws.find(w=>w.phase==='unknown')||ws[0])
  }catch(e){
   logout()
   $('#message').textContent=submitted?'Action submitted. Reconnect to verify the updated record.':

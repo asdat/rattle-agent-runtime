@@ -13,3 +13,5 @@
 !team/*.sql
 !team/requirements.txt
 !web/team.html
+!examples/policy-bundle.json
+!team/otel.txt

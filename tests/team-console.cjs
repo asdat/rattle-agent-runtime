@@ -46,6 +46,12 @@ function workflow(name,phase,caller){
     await page.getByLabel('Access token').fill(role)
     await click('Connect')
    }
+   await page.goto('https://console.test/#weekly-export/5')
+   await login('operator')
+   await page.locator('#name').getByText('weekly-export').waitFor()
+   assert.equal(posts.length,0)
+   assert.equal(await page.locator('tbody tr[style]').count(),1)
+   await click('Sign out')
    await page.goto('https://console.test/')
    await login('agent')
    await page.getByText(/Agent credentials/).waitFor()

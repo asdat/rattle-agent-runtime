@@ -71,7 +71,11 @@ def notify(channel, text):
             raise ValueError("invalid Telegram token")
         result = request(
             f"https://api.telegram.org/bot{key}/sendMessage",
-            {"chat_id": os.environ["TELEGRAM_CHAT_ID"], "text": text},
+            {
+                "chat_id": os.environ["TELEGRAM_CHAT_ID"],
+                "text": text,
+                "link_preview_options": {"is_disabled": True},
+            },
         )
         if not json.loads(result).get("ok"):
             raise ValueError("delivery failed")
@@ -126,7 +130,7 @@ def poll(db, channel, base, token, send=notify, fetch=request):
                     reason = "approval required" if kind == "deny" else kind
                     send(
                         channel,
-                        f"Rattle {name} #{event['seq']} · ticket {int(event['ticket'])} · {reason}. Review in the operator console.",
+                        f"Rattle {name} #{event['seq']} · ticket {int(event['ticket'])} · {reason}. Review {base}/#{name}/{int(event['ticket'])}",
                     )
                 seq = event["seq"]
                 with db:

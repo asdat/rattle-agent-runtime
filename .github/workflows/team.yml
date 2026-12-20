@@ -33,12 +33,12 @@ jobs:
       - name: Install runtime and browser
         run: |
           rustup toolchain install 1.92.0 --profile minimal
-          python -m pip install -r team/requirements.txt mcp==2.4.0
+          python -m pip install -r team/requirements.txt -r team/otel.txt mcp==2.4.0
           python build.py
           npm install --ignore-scripts playwright@1.58.2
           npx playwright install --with-deps chromium
       - name: Check shared decisions, worker and operator UI
         run: |
-          python -m unittest -v tests.test_team tests.test_team_worker tests.test_ops
+          python -m unittest -v tests.test_team tests.test_team_worker tests.test_ops tests.test_policy tests.test_telemetry
           node tests/team-console.cjs
           python -m tests.team_live

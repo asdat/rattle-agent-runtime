@@ -1,0 +1,53 @@
+name: rattle-pilot
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: firewall
+      POSTGRES_PASSWORD: ${DB_ADMIN:?generate credentials}
+      APP_PASSWORD: ${DB_APP:?generate credentials}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db-init.sh:/docker-entrypoint-initdb.d/create.sh:ro
+      - ../team/schema.sql:/opt/rattle/schema.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "firewall"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  api:
+    image: ${PILOT_IMAGE:-ghcr.io/asdat/rattle-agent-runtime:v1.0.0-rc.1}
+    user: "${PILOT_UID:?generate credentials}:${PILOT_GID:?generate credentials}"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      RATTLE_DATABASE_URL: postgresql://rattle_api:${DB_APP}@db/firewall
+      RATTLE_IDENTITIES_FILE: /run/private/identities.json
+    volumes:
+      - ../local/pilot/identities.json:/run/private/identities.json:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:noexec,nosuid,size=32m"]
+    entrypoint: ["python", "-m", "uvicorn"]
+    command: ["team.telemetry:from_env", "--factory", "--workers", "2", "--host", "0.0.0.0", "--port", "8793", "--no-access-log", "--no-proxy-headers"]
+    ports:
+      - "127.0.0.1:8793:8793"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8793/healthz',timeout=3)"]
+      interval: 4s
+      timeout: 5s
+      retries: 20
+  admin:
+    profiles: [admin]
+    image: ${PILOT_IMAGE:-ghcr.io/asdat/rattle-agent-runtime:v1.0.0-rc.1}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      RATTLE_DATABASE_URL: postgresql://postgres:${DB_ADMIN}@db/firewall
+    entrypoint: ["python", "-m", "team.policy"]
+    command: ["plan", "examples/policy-bundle.json"]
+volumes:
+  pgdata: {}
