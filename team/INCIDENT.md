@@ -19,3 +19,19 @@ Use opaque workflow names. Alerts include workflow, origin, event number, kind a
 ## Automated coverage
 
 [The sandbox test](../tests/test_operations.py) uses two ASGI instances, a disposable PostgreSQL database and synthetic identities. It checks the partial rotation window, complete replacement, an alert receiver returning HTTP 503, retry, pause and resume delivery, checkpoint persistence across polls and omission of a marker from auditor status and messages. The HTTP receiver listens only on loopback. The Slack and Telegram adapters have separate [simulated tests](../tests/test_ops.py). Actual workspace delivery and on-call response require a designated sandbox destination and responder.
+
+## Confirm a real sandbox alert
+
+Choose a dedicated non-production destination with its owner. The [drill](alert_drill.py) previews a synthetic alert without contacting a service unless the send flag is set. Use one channel. Never paste credentials into chat, a GitHub issue or command arguments.
+
+```sh
+python -m team.alert_drill slack
+```
+
+With approval, provide the dedicated webhook through RATTLE_SANDBOX_SLACK_WEBHOOK_URL, or set both RATTLE_SANDBOX_TELEGRAM_BOT_TOKEN and RATTLE_SANDBOX_TELEGRAM_CHAT_ID for Telegram. Replace slack below with telegram for that channel. Only the prefixed settings are read.
+
+```sh
+python -m team.alert_drill slack --send-to-sandbox
+```
+
+Each invocation makes at most one send attempt. On timeout, check the destination before any retry. The provider response alone cannot establish that an operator saw the message. Have the designated responder independently return the test reference from the message. Record the revision, channel type, timestamps, reference and responder confirmation privately. Remove the test credentials from the environment after the drill. Do not retain tokens or the message history in CI.

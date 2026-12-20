@@ -59,9 +59,10 @@ def request(url, data=None, token=None):
         return response.read(8 * 1024 * 1024)
 
 
-def notify(channel, text):
+def notify(channel, text, *, credentials=None):
+    config = os.environ if credentials is None else credentials
     if channel == "slack":
-        url = os.environ["SLACK_WEBHOOK_URL"]
+        url = config["SLACK_WEBHOOK_URL"]
         if not re.fullmatch(
             r"https://hooks[.]slack[.]com/services/[A-Za-z0-9_/-]+", url
         ):
@@ -69,13 +70,13 @@ def notify(channel, text):
         if request(url, {"text": text, "unfurl_links": False}).strip() != b"ok":
             raise ValueError("delivery failed")
     else:
-        key = os.environ["TELEGRAM_BOT_TOKEN"]
+        key = config["TELEGRAM_BOT_TOKEN"]
         if not re.fullmatch(r"[0-9]+:[A-Za-z0-9_-]+", key):
             raise ValueError("invalid Telegram token")
         result = request(
             f"https://api.telegram.org/bot{key}/sendMessage",
             {
-                "chat_id": os.environ["TELEGRAM_CHAT_ID"],
+                "chat_id": config["TELEGRAM_CHAT_ID"],
                 "text": text,
                 "link_preview_options": {"is_disabled": True},
             },
