@@ -31,6 +31,7 @@ jobs:
           for mode in structured iserror disconnect; do python retry_lab.py probe "$mode"; done
           python crash_lab.py --rounds 3 | tee build/crash-drill.txt
           python crash_lab.py --lead claude | tee -a build/crash-drill.txt
+          python crash_lab.py --mode provider_check --rounds 30 | tee build/provider-check.txt
           python benchmark.py --samples 200 --calls 30 > build/benchmark.json
       - uses: actions/upload-artifact@v6
         with:
@@ -42,3 +43,4 @@ jobs:
             build/*.witness
             build/benchmark.json
             build/crash-drill.txt
+            build/provider-check.txt

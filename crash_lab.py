@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
@@ -37,12 +38,36 @@ def provider(root, mode):
 
     app = MCPServer("Synthetic provider")
 
+    if mode == "provider_check":
+
+        @app.tool()
+        def report_status(key: str) -> str:
+            # Separate read-only connection in a fresh provider process.
+            with closing(
+                sqlite3.connect((root / "provider.db").as_uri() + "?mode=ro", uri=True)
+            ) as db:
+                row = db.execute(
+                    "SELECT title FROM reports WHERE id=?", (key,)
+                ).fetchone()
+                return row[0] if row else "unknown"
+
     @app.tool()
-    def format_report(title: str) -> str:
+    def format_report(title: str, key: str = "") -> str:
         if title != "Stage 1":
             raise ValueError("Invalid fixture")
-        # No deduplication: every invocation appends an independent durable record.
+        # Count every invocation independently of the optional receipt store.
         log(root / "effects", title)
+        if mode == "provider_check":
+            if not key:
+                raise ValueError("Missing idempotency key")
+            with closing(sqlite3.connect(root / "provider.db")) as db, db:
+                db.execute(
+                    "CREATE TABLE IF NOT EXISTS reports(id TEXT PRIMARY KEY, title TEXT NOT NULL)"
+                )
+                db.execute(
+                    "INSERT INTO reports VALUES(?,?) ON CONFLICT(id) DO NOTHING",
+                    (key, title),
+                )
         if mode == "upstream_eof":
             os._exit(73)
         return "REPORT / STAGE 1"
@@ -85,7 +110,7 @@ def server(root, mode, client):
         return item, blocked, pending
 
     def ack(*args, **kwargs):
-        if mode == "after_effect":
+        if mode in ("after_effect", "provider_check"):
             stop()
         result = record(*args, **kwargs)
         if mode == "after_receipt":
@@ -111,10 +136,29 @@ async def scripted(cmd):
         return result.content[0].text
 
 
+async def read_provider(cmd, key):
+    async with connect(cmd) as client:
+        for query, expected in ((key + "-other", "unknown"), (key, "Stage 1")):
+            reply = await client.call_tool("report_status", {"key": query})
+            if (
+                reply.is_error
+                or reply.result_type != "complete"
+                or reply.content[0].text != expected
+            ):
+                raise RuntimeError(
+                    "Inconclusive provider evidence. Leave the ticket pending."
+                )
+    return "Stage 1"
+
+
 def trial(root, mode, live):
     db = root / "lab.db"
     cmd = upstream(root, mode)
-    gateway.setup(db, load(HERE.parent / "examples/policy.yaml"), cmd)
+    manifest = load(HERE.parent / "examples/policy.yaml")
+    if mode == "provider_check":
+        key = uuid.uuid4().hex
+        manifest["routes"]["2"]["arguments"]["key"] = key
+    gateway.setup(db, manifest, cmd)
 
     def run(client):
         server_cmd = [sys.executable, str(HERE), "server", str(root), mode, client]
@@ -163,7 +207,11 @@ def trial(root, mode, live):
     assert initial_events.count("grant") == 1
     assert initial_events.count("deny") == sum(map(len, calls.values())) - 1
     assert initial_events.count("success") == int(mode == "after_receipt")
-    if before["pending"]:
+    if mode == "provider_check":
+        # Neither the ledger nor the invocation log is authoritative for settlement.
+        if asyncio.run(read_provider(cmd, key)) == "Stage 1":
+            gateway.reconcile(db, 2, "success", "provider/" + key)
+    elif before["pending"]:
         # Offline fixture is stopped. Absence of a record is conclusive ONLY in this fixture.
         gateway.reconcile(db, 2, "success" if effects else "failure", "lab/2")
     settled = state()
@@ -178,6 +226,12 @@ def trial(root, mode, live):
             row[0] for row in conn.execute("select kind from events order by seq")
         ]
     assert events.count("success") + events.count("failure") == 1
+    if mode == "provider_check":
+        assert asyncio.run(read_provider(cmd, key)) == "Stage 1"
+        with closing(sqlite3.connect(root / "provider.db")) as source:
+            assert source.execute("SELECT * FROM reports").fetchall() == [
+                (key, "Stage 1")
+            ]
     return dict(
         mode=mode,
         clients="live" if live else "scripted",
@@ -203,8 +257,8 @@ def main():
         return server(Path(sys.argv[2]), sys.argv[3], sys.argv[4])
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--live", action="store_true")
-    ap.add_argument("--rounds", type=int, default=1, choices=range(1, 11))
-    ap.add_argument("--mode", choices=MODES)
+    ap.add_argument("--rounds", type=int, default=1, choices=range(1, 31))
+    ap.add_argument("--mode", choices=(*MODES, "provider_check"))
     ap.add_argument(
         "--lead",
         choices=CLIENTS,

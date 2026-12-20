@@ -50,3 +50,9 @@ done
 ```
 
 [The harness](crash_lab.py) prints the run directory name under build/. Inspect each pair's .reply files alongside result.json, effects and lab.db. A failed trial stops its group. Record incomplete attempts separately. Keep raw files private.
+
+## Follow-up with a provider status lookup
+
+Run `.venv/bin/python crash_lab.py --mode provider_check --rounds 30` to repeat the post-effect failure with scripted clients. Each pair gets a fresh idempotency key in the operator-bound arguments. A separate SQLite database stores the simulated report under that key. After the proxy exits the harness queries a fresh provider process over MCP. It checks an unrelated key first, verifies the expected title under the correct key and reconciles the pending ticket. After a denied replay it checks the provider again. A separate invocation log catches repeated tool calls even if provider deduplication would hide them.
+
+The 30 local pairs each produced one provider row, one invocation, one matching success receipt and one blocked replay. This checks the status lookup mechanism with a synthetic provider on one host. The client slot names in this drill do not represent model calls. No language-model disagreement rate can be inferred from it.

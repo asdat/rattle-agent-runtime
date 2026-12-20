@@ -2,8 +2,8 @@
 
 import json
 from pathlib import Path
-from urllib.request import urlopen, Request
 from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
 users = json.loads(Path("local/pilot/identities.json").read_text())
 
@@ -39,3 +39,10 @@ assert (
     call(path + "success", "operator", {"ticket": "2", "cursor": 3})["phase"] == "idle"
 )
 print("Compose recovery, authorization and metrics passed")
+assert call(path + "pause", "operator", {"ticket": "0", "cursor": 4})["kind"] == "pause"
+assert b'rattle_paused{workflow="daily-reports-v1"} 1' in call("/metrics", "auditor")
+assert "paused" in call(path + "admit", "agent", {"ticket": "5"})["blocked"]
+assert (
+    call(path + "resume", "operator", {"ticket": "0", "cursor": 6})["kind"] == "resume"
+)
+print("Compose manual pause and resume passed")

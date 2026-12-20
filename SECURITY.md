@@ -18,3 +18,11 @@ This release candidate supports controlled pilots with synthetic tools. No indep
 4. Verify alert delivery and access revocation with sandbox accounts. Check retention, redaction and incident response. Review any hosted environment separately before enabling external access.
 
 Report sensitive issues privately to the maintainer. Never include a live token, receipt, customer argument or database dump in public issues.
+
+## Candidate 2 evidence and open review
+
+Grok and Claude assessed the public crash report and release checklist at 4db76c9. This was an AI review of documentation. Neither reviewer ran the candidate or performed an independent code audit. Grok recommended a provider-owned status read. The [30-pair follow-up](CRASH_LAB.md#follow-up-with-a-provider-status-lookup) exercises that mechanism locally. Claude recommended multi-host failure tests and a representative pilot. Those remain open.
+
+For public review please include the exact revision, environment, assumptions tested and sanitized reproducer for benign discrepancies. Priorities include matching the [team model](proof/TEAM.md) to database behavior, reconciling receipts across host failures, verifying operator identity and validating deployment and restore procedures. Send sensitive findings privately. Do not test third-party deployments.
+
+Client coverage differs by host. Claude Code and Codex ran in the [live crash lab](CRASH_LAB.md). All four generated launch commands have [protocol tests](tests/test_profiles.py). Gemini CLI 0.72.0 connected in an isolated profile but the available individual account could not run the model. Cursor editor operation remains unverified.
