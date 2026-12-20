@@ -1,0 +1,42 @@
+name: Database VM loss
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tests/node_*', 'team/*.py', 'team/schema.sql', '.github/workflows/node.yml']
+permissions:
+  contents: read
+jobs:
+  guest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      RUSTUP_TOOLCHAIN: 1.92.0
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install VM and runtime
+        run: |
+          sudo apt-get -o Acquire::Retries=2 update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 cpio kmod zstd
+          rustup toolchain install 1.92.0 --profile minimal
+          python -m pip install -r team/requirements.txt mcp==2.4.0
+          python build.py
+      - name: Start primary in a throwaway guest and lose the entire VM
+        shell: bash
+        run: |
+          export PATH="/usr/lib/postgresql/16/bin:$PATH"
+          guest=$(mktemp -d)
+          bash tests/node_image.sh "$guest"
+          python -m tests.node_loss "$guest" | tee build/node-loss.json || {
+            tail -80 "$guest/serial.log"
+            exit 1
+          }
+      - uses: actions/upload-artifact@v6
+        with:
+          name: node-loss
+          path: build/node-loss.json
+          if-no-files-found: error
