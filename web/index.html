@@ -60,5 +60,5 @@ async function refresh(){
   balance.textContent='Private 100 → '+after.personal+'  ·  Shared 50 → '+after.shared
  }catch(err){if(mine===version){result.textContent='UNAVAILABLE';summary.textContent=err.message}}
 }
-form.oninput=refresh;form.onreset=()=>queueMicrotask(refresh);form.onsubmit=e=>e.preventDefault();refresh()
+form.oninput=refresh;form.onreset=()=>requestAnimationFrame(refresh);form.onsubmit=e=>e.preventDefault();refresh()
 </script></html>
