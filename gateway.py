@@ -8,7 +8,7 @@ import re
 import sqlite3
 import sys
 import time
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 from engine import FIELDS, POLICY, STATE, admit, choose, concrete, finish
@@ -206,7 +206,39 @@ def reconcile(path, ticket, result, reference):
     operator(path, result, ticket, reference=reference)
 
 
+class ReceiptBusy(ValueError):
+    """The original operation or another reconciliation is still active."""
+
+
+@contextmanager
+def receipt_guard(path, *, exclusive):
+    """Local POSIX coordination only. Keep the sidecar beside the SQLite DB."""
+    import fcntl
+
+    # A separate inode avoids interfering with SQLite's record locks. Do not
+    # unlink the file on release: another process may already have it open.
+    guard = str(Path(path).resolve(strict=True)) + ".receipt.lock"
+    fd = os.open(guard, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    try:
+        try:
+            mode = fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH
+            fcntl.flock(fd, mode | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise ReceiptBusy("dispatch or reconciliation still active") from exc
+        yield
+    finally:
+        os.close(fd)
+
+
 def operator(path, kind, ticket, *, reference=None):
+    if kind in ("success", "failure"):
+        with receipt_guard(path, exclusive=True):
+            _record(path, kind, ticket, reference=reference)
+    else:
+        _record(path, kind, ticket, reference=reference)
+
+
+def _record(path, kind, ticket, *, reference=None):
     detail = {}
     if reference is not None:
         validate_reference(reference)
@@ -302,6 +334,21 @@ def unresolved(ticket):
 
 
 async def dispatch(path, ticket, caller, command, session=None):
+    # Cover the full interval from before grant commit through receipt commit.
+    try:
+        with receipt_guard(path, exclusive=False):
+            return await _dispatch(path, ticket, caller, command, session)
+    except ReceiptBusy:
+        return {
+            "ticket": str(ticket),
+            "allowed": False,
+            "outcome": "denied",
+            "retryable": False,
+            "blocked": ["reconciliation_in_progress"],
+        }
+
+
+async def _dispatch(path, ticket, caller, command, session):
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
     from mcp.types import CallToolResult
@@ -345,7 +392,7 @@ async def dispatch(path, ticket, caller, command, session=None):
         # A tool may report an error *after* committing an external effect.
         if result.is_error or result.result_type != "complete":
             return unresolved(ticket)
-        operator(path, "success", ticket)
+        _record(path, "success", ticket)
         return {
             "allowed": True,
             "success": True,

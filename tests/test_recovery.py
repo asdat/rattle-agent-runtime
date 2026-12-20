@@ -143,3 +143,55 @@ app.run(transport="stdio")
         self.assertEqual(audit["events"], 2)
         self.assertEqual(audit["state"]["pending"], 0)
         self.assertEqual(audit["state"]["personal"], 75)
+
+    def test_operator_cannot_race_live_dispatch(self):
+        async def run():
+            started, release = asyncio.Event(), asyncio.Event()
+
+            async def waiting_tool(*_):
+                started.set()
+                await release.wait()
+                return CallToolResult(content=[])
+
+            session = AsyncMock()
+            session.call_tool.side_effect = waiting_tool
+            task = asyncio.create_task(
+                dispatch(self.path, 2, 10, self.command, session)
+            )
+            try:
+                await asyncio.wait_for(started.wait(), 5)
+                for args in [
+                    ["success", "2"],
+                    ["failure", "2"],
+                    ["reconcile", "2", "success", "--reference", "abc"],
+                ]:
+                    result = await asyncio.to_thread(
+                        subprocess.run,
+                        [sys.executable, "gateway.py", "--db", self.path, *args],
+                        capture_output=True,
+                        text=True,
+                        timeout=5,
+                    )
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("still active", result.stderr)
+                self.assertEqual(verify(self.path)["state"]["pending"], 1)
+            finally:
+                release.set()
+                response = await task
+            self.assertEqual(response["outcome"], "success")
+            self.assertEqual(verify(self.path)["events"], 2)
+            self.assertRaises(ValueError, reconcile, self.path, 2, "failure", "late")
+
+        asyncio.run(run())
+
+    def test_cancelled_dispatch_releases_local_lock_but_keeps_grant(self):
+        async def run():
+            session = AsyncMock()
+            session.call_tool.side_effect = asyncio.CancelledError()
+            with self.assertRaises(asyncio.CancelledError):
+                await dispatch(self.path, 2, 10, self.command, session)
+
+        asyncio.run(run())
+        self.assertEqual(verify(self.path)["state"]["pending"], 1)
+        reconcile(self.path, 2, "success", "matched")
+        self.assertEqual(verify(self.path)["state"]["completed"], 1)
