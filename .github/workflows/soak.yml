@@ -1,0 +1,44 @@
+name: Sustained ledger load
+on:
+  workflow_dispatch:
+  push:
+    branches: [test/rc4-soak]
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local_fixture
+          POSTGRES_DB: lab
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d lab"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      RATTLE_TEST_DATABASE_URL: postgresql://postgres:local_fixture@127.0.0.1:5432/lab
+      RUSTUP_TOOLCHAIN: 1.92.0
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Run for at least ten minutes on one disposable database
+        shell: bash
+        run: |
+          rustup toolchain install 1.92.0 --profile minimal
+          python -m pip install -r team/requirements.txt mcp==2.4.0
+          python build.py
+          python -m tests.soak | tee build/soak.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: soak
+          path: build/soak.json
+          if-no-files-found: error

@@ -226,6 +226,12 @@ def drill(root, image, command):
         child = ctx.Process(target=original, args=(primary, ready, proceed))
         child.start()
         assert ready.wait(50), "Missing provider confirmation"
+        # The provider has already reserved stock. Isolate the live primary
+        # while the original worker is held before its ledger write.
+        partition(root, primary, vm)
+        assert snapshot(standby)["phase"] == "pending"
+        assert snapshot(standby)["cursor"] == 1
+        check_provider()
         begin = time.monotonic()
         vm.kill()
         assert vm.wait(10) == -signal.SIGKILL
@@ -265,6 +271,7 @@ def drill(root, image, command):
             synchronous_commit="remote_apply",
             vm_killed=True,
             isolated_then_reconnected=True,
+            isolated_after_effect=True,
             bookings=1,
             units=3,
             credits=25,

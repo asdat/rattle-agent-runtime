@@ -56,4 +56,20 @@ After reviewing the rendered resources, use your deployment controller to instal
 3. Reconcile each uncertain action with the provider before resuming. Never recreate the batch to clear a pending operation. If evidence is incomplete, keep dispatch paused.
 4. For rollback, retain the database and use the previously tested compatible image. Avoid downgrading across an incompatible state format. Repeat role, stale-cursor, duplicate and receipt tests in isolation.
 
+### Compare a restored ledger with a trusted checkpoint
+
+Use the source checkout containing [restore_check.py](../team/restore_check.py) and the team dependencies. This command is newer than the rc.3 image. Stop writers and keep dispatch closed throughout capture, backup and comparison. Set RATTLE_DATABASE_URL privately for each step. On the authoritative source, create a **new** file in protected storage independent of the database and backup.
+
+```sh
+python -m team.restore_check capture /private/checkpoints/pilot-001.sha256
+```
+
+Record the checkpoint identity and time separately. After restoring to an isolated database, point RATTLE_DATABASE_URL at that database. Compare with the independently retained checkpoint, never one generated from the restored data.
+
+```sh
+python -m team.restore_check compare /private/checkpoints/pilot-001.sha256
+```
+
+The check reads all workflows and ordered events in one read-only snapshot, verifies sequence continuity and compares a SHA-256 fingerprint. It does not cover deployment metadata, roles, provider state or writes after capture. Verify the policy separately. A matching old backup and old checkpoint can both be stale. Require a trusted current checkpoint and independent provider reconciliation. Treat a missing checkpoint, nonzero exit, or uncertain freshness as grounds to keep ingress and workers stopped. The command cannot fence a writer or reopen dispatch.
+
 [Optional tracing](../team/TELEMETRY.md) · [Threat model and review checklist](../SECURITY.md)
