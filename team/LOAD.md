@@ -10,7 +10,7 @@ The drill creates 25 uniquely named workflows and leaves them in the test databa
 
 ## Admissions under contention
 
-100 threads with distinct synthetic caller IDs start together. Five agents compete for each of 20 independent workflows. Each agent submits its own eligible first-stage ticket 100 times. A semaphore limits simultaneous database operations to 32. Each request opens a fresh connection, locks its workflow and executes the compiled policy through the team ledger.
+100 threads with distinct synthetic caller IDs start together. Five agents compete for each of 20 independent workflows. Each agent submits its own eligible first-stage ticket 100 times. A dedicated pool of 32 database workers serves queued requests. Each caller waits for its result before submitting again. Each request opens a fresh connection, locks its workflow and executes the compiled policy through the team ledger.
 
 The first grant leaves its workflow pending throughout the burst. The drill checks all 10,000 audit snapshots, caller and ticket bindings, consecutive cursors, and agreement between responses and stored grants. It requires exactly 20 grants and 9,980 denials. Each workflow must spend 25 personal credits once and keep its 50 shared credits untouched.
 
@@ -27,13 +27,14 @@ The JSON report records each observed value, maximum and `met` flag in `referenc
 | Measurement | Reference maximum |
 | --- | ---: |
 | Contention admission p95 including queue and connection | 1,000 ms |
-| Waiting for a semaphore slot p95 | 750 ms |
+| Waiting for a database slot p95 | 750 ms |
+| Longest wait for a database slot | 5,000 ms |
 | Opening a PostgreSQL connection p95 | 250 ms |
 | Mixed grant and receipt pair p95 | 500 ms |
 | Python harness peak resident memory | 512 MiB |
 | Combined PostgreSQL table growth during both workloads | 64 MiB |
 
-Slot wait ends on semaphore acquisition. Connection time wraps the ledger's connect call. The report also includes the longest slot wait because the semaphore does not promise fairness. The percentiles describe separate distributions and cannot be summed. Mixed pairs each include two connections. Peak RSS covers the parent process lifetime on Linux and macOS and excludes PostgreSQL and subprocesses. Table growth uses the change in `pg_total_relation_size` for the event and workflow tables, including indexes and TOAST, from just after each fixture setup through audit inspection. Existing free space can absorb writes. Use an isolated database to avoid unrelated change. WAL and backups are excluded. Set separate targets for the deployment workload.
+Slot wait ends when a database worker starts the request. Connection time wraps the ledger's connect call. The report also includes the longest slot wait because p95 can hide rare stalls. In the [earlier semaphore run](https://github.com/asdat/rattle-agent-runtime/actions/runs/50675171169), p95 slot wait rounded to zero while one caller waited 56.3 seconds. A thread could immediately reacquire a slot ahead of its peers. That queue existed in the measurement harness only. Compare the scheduling methods separately. The percentiles describe separate distributions and cannot be summed. Mixed pairs each include two connections. Peak RSS covers the parent process lifetime on Linux and macOS and excludes PostgreSQL and subprocesses. Table growth uses the change in `pg_total_relation_size` for the event and workflow tables, including indexes and TOAST, from just after each fixture setup through audit inspection. Existing free space can absorb writes. Use an isolated database to avoid unrelated change. WAL and backups are excluded. Set separate targets for the deployment workload.
 
 ## Separate post-effect crash
 

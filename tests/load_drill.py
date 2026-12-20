@@ -65,7 +65,6 @@ def burst(dsn, prefix, rounds=100):
         ledger.initialize(dsn, name, fixture(group))
 
     start = threading.Barrier(CLIENTS + 1, timeout=60)
-    pool = threading.BoundedSemaphore(SLOTS)
 
     before = relation_sizes(dsn)
     timing = threading.local()
@@ -77,6 +76,18 @@ def burst(dsn, prefix, rounds=100):
         timing.connect_ms = (time.monotonic() - begin) * 1000
         return db
 
+    def admit(begin, name, caller, ticket):
+        acquired = time.monotonic()
+        decision = ledger.execute(
+            dsn, name, "agent", caller, "admit", {"ticket": ticket}
+        )
+        return (
+            (time.monotonic() - begin) * 1000,
+            decision["allowed"],
+            (acquired - begin) * 1000,
+            timing.connect_ms,
+        )
+
     def send(i):
         name = names[i // WIDTH]
         caller = str(1000 + i)
@@ -84,24 +95,15 @@ def burst(dsn, prefix, rounds=100):
         samples = []
         start.wait()
         for _ in range(rounds):
-            begin = time.monotonic()
-            with pool:
-                acquired = time.monotonic()
-                decision = ledger.execute(
-                    dsn, name, "agent", caller, "admit", {"ticket": ticket}
-                )
+            # One outstanding request per client. Submit behind already queued peers.
             samples.append(
-                (
-                    (time.monotonic() - begin) * 1000,
-                    decision["allowed"],
-                    (acquired - begin) * 1000,
-                    timing.connect_ms,
-                )
+                slots.submit(admit, time.monotonic(), name, caller, ticket).result()
             )
         return samples
 
     with (
         patch.object(ledger, "connect", timed_connect),
+        ThreadPoolExecutor(SLOTS) as slots,
         ThreadPoolExecutor(CLIENTS) as threads,
     ):
         tasks = [threads.submit(send, i) for i in range(CLIENTS)]
@@ -261,6 +263,7 @@ def report(dsn, prefix):
     total = sum(sum(case["growth_bytes"].values()) for case in (contention, settled))
     observations = {
         "burst_p95_ms": (contention["p95_ms"], 1000),
+        "slot_wait_max_ms": (contention["slot_wait_max_ms"], 5000),
         "slot_wait_p95_ms": (contention["slot_wait_p95_ms"], 750),
         "connect_p95_ms": (contention["connect_p95_ms"], 250),
         "mixed_pair_p95_ms": (settled["pair_p95_ms"], 500),
