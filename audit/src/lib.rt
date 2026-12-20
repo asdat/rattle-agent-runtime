@@ -1,0 +1,18 @@
+// Advance the verified log cursor by one, from the expected predecessor.
+#[total]
+pub fn step(
+    cursor: u64, prior: u64, ordinal: u64,
+) -> (u64, u64)
+    ensures { result.1 ≤ 1 }
+    ensures granted { result.1 ≡ 1 → result.0 ≡ ordinal }
+    ensures denied { result.1 ≡ 0 → result.0 ≡ cursor }
+    ensures condition_0 { result.1 ≡ 1 → cursor ≡ prior }
+    ensures condition_1 { result.1 ≡ 1 → ordinal ≡ cursor + 1 }
+    ensures complete_0 { cursor ≡ prior → ordinal ≡ cursor + 1 → result.1 ≡ 1 }
+{
+    let reject = (cursor, 0);
+    if cursor == prior && ordinal > cursor && ordinal - cursor == 1 {
+        return (ordinal, 1);
+    }
+    reject
+}

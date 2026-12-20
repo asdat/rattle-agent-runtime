@@ -1,0 +1,24 @@
+// Bind a handoff to a directed pair of distinct agents and a channel.
+#[total]
+pub fn step(
+    sender: u64, receiver: u64, caller: u64, peer: u64, channel: u64, route: u64,
+) -> (u64, u64)
+    ensures { result.1 ≤ 1 }
+    ensures granted { result.1 ≡ 1 → result.0 ≡ receiver }
+    ensures denied { result.1 ≡ 0 → result.0 ≡ 0 }
+    ensures condition_0 { result.1 ≡ 1 → 0 < sender }
+    ensures condition_1 { result.1 ≡ 1 → 0 < receiver }
+    ensures condition_2 { result.1 ≡ 1 → caller ≡ sender }
+    ensures condition_3 { result.1 ≡ 1 → peer ≡ receiver }
+    ensures condition_4 { result.1 ≡ 1 → 0 < channel }
+    ensures condition_5 { result.1 ≡ 1 → route ≡ channel }
+    ensures distinct { sender ≡ receiver → result.1 ≡ 0 }
+    ensures complete_0 { 0 < sender → 0 < receiver → caller ≡ sender → peer ≡ receiver → 0 < channel → route ≡ channel → sender < receiver → result.1 ≡ 1 }
+    ensures complete_1 { 0 < sender → 0 < receiver → caller ≡ sender → peer ≡ receiver → 0 < channel → route ≡ channel → receiver < sender → result.1 ≡ 1 }
+{
+    let reject = (0, 0);
+    if sender > 0 && receiver > 0 && sender != receiver && caller == sender && peer == receiver && channel > 0 && route == channel {
+        return (receiver, 1);
+    }
+    reject
+}

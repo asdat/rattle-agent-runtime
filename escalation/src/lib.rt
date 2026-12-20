@@ -1,0 +1,19 @@
+// At or above the risk threshold require approval for this exact ticket.
+#[total]
+pub fn step(
+    risk: u64, threshold: u64, ticket: u64, approval: u64,
+) -> (u64, u64)
+    ensures { result.1 ≤ 1 }
+    ensures granted { result.1 ≡ 1 → result.0 ≡ ticket }
+    ensures denied { result.1 ≡ 0 → result.0 ≡ 0 }
+    ensures condition_0 { result.1 ≡ 1 → 0 < ticket }
+    ensures human { result.1 ≡ 1 → threshold ≤ risk → approval ≡ ticket }
+    ensures complete_0 { 0 < ticket → risk < threshold → result.1 ≡ 1 }
+    ensures complete_1 { 0 < ticket → approval ≡ ticket → result.1 ≡ 1 }
+{
+    let reject = (0, 0);
+    if ticket > 0 && (risk < threshold || approval == ticket) {
+        return (ticket, 1);
+    }
+    reject
+}

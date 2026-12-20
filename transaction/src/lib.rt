@@ -1,0 +1,20 @@
+// Advance only on a matching successful receipt.
+#[total]
+pub fn step(
+    completed: u64, pending: u64, receipt: u64, success: u64,
+) -> (u64, u64)
+    ensures { result.1 ≤ 1 }
+    ensures granted { result.1 ≡ 1 → result.0 ≡ completed + 1 }
+    ensures denied { result.1 ≡ 0 → result.0 ≡ completed }
+    ensures condition_0 { result.1 ≡ 1 → 0 < pending }
+    ensures condition_1 { result.1 ≡ 1 → receipt ≡ pending }
+    ensures condition_2 { result.1 ≡ 1 → success ≡ 1 }
+    ensures condition_3 { result.1 ≡ 1 → completed < 18446744073709551615 }
+    ensures complete_0 { 0 < pending → receipt ≡ pending → success ≡ 1 → completed < 18446744073709551615 → result.1 ≡ 1 }
+{
+    let reject = (completed, 0);
+    if pending > 0 && receipt == pending && success == 1 && completed < u64::MAX {
+        return (completed + 1, 1);
+    }
+    reject
+}

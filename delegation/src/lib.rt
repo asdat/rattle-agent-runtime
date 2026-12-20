@@ -1,0 +1,23 @@
+// Rights and expiry can only narrow along a delegation.
+#[total]
+pub fn step(
+    owner: u64, delegated: u64, requested: u64, expires: u64, until: u64, tick: u64,
+) -> (u64, u64)
+    ensures { result.1 ≤ 1 }
+    ensures granted { result.1 ≡ 1 → result.0 ≡ requested }
+    ensures denied { result.1 ≡ 0 → result.0 ≡ 0 }
+    ensures condition_0 { result.1 ≡ 1 → 0 < owner }
+    ensures condition_1 { result.1 ≡ 1 → 0 < delegated }
+    ensures condition_2 { result.1 ≡ 1 → 0 < requested }
+    ensures condition_3 { result.1 ≡ 1 → requested ≤ delegated }
+    ensures condition_4 { result.1 ≡ 1 → delegated ≤ owner }
+    ensures condition_5 { result.1 ≡ 1 → tick < until }
+    ensures condition_6 { result.1 ≡ 1 → until ≤ expires }
+    ensures complete_0 { 0 < owner → 0 < delegated → 0 < requested → requested ≤ delegated → delegated ≤ owner → tick < until → until ≤ expires → result.1 ≡ 1 }
+{
+    let reject = (0, 0);
+    if owner > 0 && delegated > 0 && requested > 0 && requested <= delegated && delegated <= owner && tick < until && until <= expires {
+        return (requested, 1);
+    }
+    reject
+}
