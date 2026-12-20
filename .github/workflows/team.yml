@@ -42,3 +42,7 @@ jobs:
           python -m unittest -v tests.test_team tests.test_team_worker tests.test_ops tests.test_policy tests.test_telemetry tests.test_approvals
           node tests/team-console.cjs
           python -m tests.team_live
+      - name: Restore duplicate-burst snapshot into a second isolated database
+        run: |
+          export PATH="/usr/lib/postgresql/16/bin:$PATH"
+          python -m tests.restore_drill

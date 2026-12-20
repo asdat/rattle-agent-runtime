@@ -26,3 +26,11 @@ This small sample illustrates the cost of starting the fixture process. Results 
 ## Reproduce
 
 After `./install.sh`, run `.venv/bin/python benchmark.py --samples 200 --calls 30`. The verification workflow also uploads build/benchmark.json for each successful run.
+
+## Team contention and restore drill
+
+On a local macOS ARM64 host with PostgreSQL 16.2, 12 threads submitted 120 admission requests for the same ticket in one workflow. The direct ledger calls used new database connections. One grant, 119 denials and a single 25-credit debit were recorded. Median time was 152.26 ms, p95 was 154.42 ms and throughput was 77.94 calls/s. This deliberately contended sample does not measure HTTP or upstream latency.
+
+The drill marks the granted ticket unknown, creates a PostgreSQL dump and restores it into a second database. It checks the policy digest, snapshots and recent events, refuses another dispatch, records a synthetic success and checks that a subsequent retry is still refused. A stale backup from before an external effect needs independent provider reconciliation.
+
+Run as a non-root user on a disposable test machine after building the rules and installing team dependencies. Put the PostgreSQL 16 server tools including pg_config on PATH and run `python -m tests.restore_drill`. The test starts its own socket-only cluster under a private temporary directory. Never use live credentials or a production database for this exercise.
