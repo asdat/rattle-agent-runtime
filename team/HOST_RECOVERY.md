@@ -21,3 +21,11 @@ python -m tests.host_recovery
 A local PostgreSQL 16.2 run produced 25 ledger denials and 475 lock conflicts before settlement, then 23 denials and 477 conflicts after settlement. The split varies with scheduling. Both groups must reject every replay. The recorded cycle times include the outage probes, restart and snapshot comparison.
 
 This test exercises PostgreSQL crash recovery with synchronous commits, fsync and full-page writes enabled. The formatter and ledger run on one host. It does not simulate loss of disks, whole-host power failure, network partitions, replica promotion or a stale backup. The operator action uses a local test fixture. A real operator must establish the provider outcome independently before settling an outstanding grant.
+
+## Physical standby promotion
+
+With the same dependencies and `pg_basebackup` in PATH, run `python -m tests.replica_drill`. The [promotion drill](../tests/replica_drill.py) creates two separate PostgreSQL data directories and listens only on private Unix sockets. A physical base backup seeds the standby **before** the grant. After the formatter saves a report, the test waits for the standby to replay the primary's observed WAL flush position and compares both pending snapshots. Failure to catch up aborts the drill.
+
+The harness stops the primary immediately, observes the original worker's receipt failure and waits for that worker to exit. It leaves the old primary offline, promotes the standby with `pg_ctl promote` and verifies that the pending grant survived. A denied replay advances the cursor, so the operator's earlier revision must fail. After checking the single ticket's dedicated provider record, the operator settles using the fresh revision. A second replay must also be denied.
+
+On PostgreSQL 16.2 the local drill recorded one report, 25 credits spent, one rejected stale receipt and two denied replays. The timing field includes promotion and snapshot comparison only. This is a controlled switchover after observed catch-up with the original writer stopped. It does not show that an asynchronous replica always contains the latest grant. An unfenced writer, missing WAL, independent host failure and automated failover remain outside this test.

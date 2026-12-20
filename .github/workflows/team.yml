@@ -64,3 +64,13 @@ jobs:
           name: team-load
           path: build/team-load.json
           if-no-files-found: error
+      - name: Promote a caught-up standby after primary failure
+        shell: bash
+        run: |
+          export PATH="/usr/lib/postgresql/16/bin:$PATH"
+          python -m tests.replica_drill | tee build/replica-recovery.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: replica-recovery
+          path: build/replica-recovery.json
+          if-no-files-found: error

@@ -6,7 +6,7 @@ The [team workflow](../.github/workflows/team.yml) runs [this drill](../tests/lo
 python -m tests.load_drill
 ```
 
-The drill creates 21 uniquely named workflows and leaves them in the test database for inspection. Discard the database after use.
+The drill creates 25 uniquely named workflows and leaves them in the test database for inspection. Discard the database after use.
 
 ## Admissions under contention
 
@@ -15,6 +15,25 @@ The drill creates 21 uniquely named workflows and leaves them in the test databa
 The first grant leaves its workflow pending throughout the burst. The drill checks all 10,000 audit snapshots, caller and ticket bindings, consecutive cursors, and agreement between responses and stored grants. It requires exactly 20 grants and 9,980 denials. Each workflow must spend 25 personal credits once and keep its 50 shared credits untouched.
 
 Timing includes queueing for a slot and connection setup. It excludes fixture setup, audit inspection and the restart check. The median and nearest-rank p95 describe this denial-heavy workload. HTTP, authentication, model calls, successful tool throughput and replication are outside the measurement.
+
+## Sustained grant and settlement sequence
+
+Four additional workflows run concurrently. Each completes 50 stages without a scheduled pause. Every fifth stage first records a failure, then succeeds on a fresh ticket. In total the drill checks 240 grants, 200 successes and 40 failures. Each grant costs 25 credits. Each workflow starts with 30 private credits and 1,470 shared credits, so its second grant draws from both balances. The drill checks every event, including charges on failure, and requires all four workflows to finish idle with both balances exhausted. The synthetic receipts measure the ledger path only. This short run cannot establish long-term capacity.
+
+## CI reference targets
+
+The JSON report records each observed value, maximum and `met` flag in `reference_targets`. Inspect misses and repeat on comparable hardware. Performance varies across shared runners, so a missed target leaves the measurements available. Accounting, cursor and replay checks remain hard assertions.
+
+| Measurement | Reference maximum |
+| --- | ---: |
+| Contention admission p95 including queue and connection | 1,000 ms |
+| Waiting for a semaphore slot p95 | 750 ms |
+| Opening a PostgreSQL connection p95 | 250 ms |
+| Mixed grant and receipt pair p95 | 500 ms |
+| Python harness peak resident memory | 512 MiB |
+| Combined PostgreSQL table growth during both workloads | 64 MiB |
+
+Slot wait ends on semaphore acquisition. Connection time wraps the ledger's connect call. The report also includes the longest slot wait because the semaphore does not promise fairness. The percentiles describe separate distributions and cannot be summed. Mixed pairs each include two connections. Peak RSS covers the parent process lifetime on Linux and macOS and excludes PostgreSQL and subprocesses. Table growth uses the change in `pg_total_relation_size` for the event and workflow tables, including indexes and TOAST, from just after each fixture setup through audit inspection. Existing free space can absorb writes. Use an isolated database to avoid unrelated change. WAL and backups are excluded. Set separate targets for the deployment workload.
 
 ## Separate post-effect crash
 
