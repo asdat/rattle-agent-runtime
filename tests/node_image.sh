@@ -30,7 +30,7 @@ cat modules.net modules.pci | awk '$1=="insmod" && !seen[$2]++ {print $2}' | whi
 done
 cp --parents "$pg/postgres" "$root"
 cp /usr/bin/setpriv "$root/bin/drop-privileges"
-ldd "$pg/postgres" /usr/bin/setpriv | awk '/=> \//{print $3} $1 ~ /^\//{print $1}' | while read -r lib; do
+ldd "$pg/postgres" /usr/bin/setpriv | awk '/=> \//{print $3} NF > 1 && $1 ~ /^\//{print $1}' | while read -r lib; do
     cp -L --parents "$lib" "$root"
 done
 cp -r --parents "$(pg_config --sharedir)" /usr/share/zoneinfo "$root"

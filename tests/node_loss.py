@@ -41,6 +41,52 @@ def original(dsn, ready, proceed):
         raise AssertionError("Receipt survived loss of the original connection")
 
 
+def partition(root, dsn, vm):
+    """Disconnect only the guest NIC. Never promote on loss of contact alone."""
+    with socket.socket(socket.AF_UNIX) as control:
+        control.settimeout(8)
+        control.connect(str(root / "monitor"))
+        with control.makefile("rwb", buffering=0) as qmp:
+            assert "QMP" in json.loads(qmp.readline())
+
+            def request(op, **kwargs):
+                control.sendall(
+                    json.dumps({"execute": op, "arguments": kwargs}).encode() + b"\n"
+                )
+                while True:
+                    message = json.loads(qmp.readline())
+                    if "event" not in message:
+                        assert "return" in message, message
+                        return message["return"]
+
+            request("qmp_capabilities")
+            request("set_link", name="nic0", up=False)
+            try:
+                try:
+                    with psycopg.connect(dsn, connect_timeout=3) as db:
+                        db.execute("SELECT 1")
+                except psycopg.OperationalError:
+                    pass
+                else:
+                    raise AssertionError("Guest still reachable while isolated")
+                assert vm.poll() is None and request("query-status")["running"]
+            finally:
+                request("set_link", name="nic0", up=True)
+    deadline = time.monotonic() + 25
+    while True:
+        try:
+            with psycopg.connect(dsn, connect_timeout=3) as db:
+                if db.execute(
+                    "SELECT 1 FROM pg_stat_replication WHERE state='streaming' AND sync_state='sync'"
+                ).fetchone():
+                    return
+        except psycopg.OperationalError:
+            pass
+        if time.monotonic() > deadline:
+            raise RuntimeError("Replication failed to resume")
+        time.sleep(0.2)
+
+
 def drill(root, image, command):
     pg = Path(shutil.which("pg_ctl")).parent
     with socket.socket() as sock:
@@ -104,7 +150,9 @@ def drill(root, image, command):
             "-netdev",
             f"user,id=lab,restrict=on,hostfwd=tcp:127.0.0.1:{port}-:5432",
             "-device",
-            "virtio-net-pci,netdev=lab",
+            "virtio-net-pci,netdev=lab,id=nic0",
+            "-qmp",
+            f"unix:{root}/monitor,server=on,wait=off",
         ],
         stdin=subprocess.DEVNULL,
     )
@@ -172,6 +220,8 @@ def drill(root, image, command):
             receipt={"lookup": "lookup", "status": "reserved"},
         )
         ledger.initialize(primary, NAME, manifest, command)
+        partition(root, primary, vm)
+        assert snapshot(standby)["cursor"] == 0
         ready, proceed = ctx.Event(), ctx.Event()
         child = ctx.Process(target=original, args=(primary, ready, proceed))
         child.start()
@@ -214,6 +264,7 @@ def drill(root, image, command):
             primary="qemu-tcg",
             synchronous_commit="remote_apply",
             vm_killed=True,
+            isolated_then_reconnected=True,
             bookings=1,
             units=3,
             credits=25,

@@ -25,8 +25,8 @@ Grok and Claude assessed the public crash report and release checklist at 4db76c
 
 For public review please include the exact revision, environment, assumptions tested and sanitized reproducer for benign discrepancies. Priorities include matching the [team model](proof/TEAM.md) to database behavior, reconciling receipts across host failures, verifying operator identity and validating deployment and restore procedures. Send sensitive findings privately. Do not test third-party deployments.
 
-Client coverage differs by host. Claude Code and Codex ran in the [live crash lab](CRASH_LAB.md). All four generated launch commands have [protocol tests](tests/test_profiles.py). Gemini CLI 0.72.0 connected in an isolated profile but the available individual account could not run the model. Cursor editor operation remains unverified.
+The [client matrix](CLIENTS.md) records later testing in the graphical editor and with Gemini via Antigravity. Gemini CLI in CI uses a local scripted endpoint.
 
 ## Follow-up evidence
 
-See the [AI review of rc.2](REVIEW.md), [client matrix](CLIENTS.md), [database drill](team/HOST_RECOVERY.md), [reservation pilot](team/PILOT.md) and [incident procedures](team/INCIDENT.md). The drills use synthetic data. An external assessment of the proposed release commit, deployment-specific validation and notification delivery to a designated sandbox remain open.
+See the [AI review of rc.2](REVIEW.md), [client matrix](CLIENTS.md), [database drill](team/HOST_RECOVERY.md), [VM loss and network isolation](team/NODE_LOSS.md), [reservation pilot](team/PILOT.md) and [incident procedures](team/INCIDENT.md). The drills use synthetic data. An external assessment of the proposed release commit, deployment-specific validation and notification delivery to a designated sandbox remain open.
