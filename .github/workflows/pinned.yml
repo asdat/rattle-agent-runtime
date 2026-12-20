@@ -1,0 +1,31 @@
+name: Published team image
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['deploy/**', '.github/workflows/pinned.yml']
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      EXPECTED_REVISION: 82aac0df80de61c92608aba0e65eae90ed11427e
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Pull the shared Helm and Compose digest and test the published build
+        run: |
+          set -euo pipefail
+          python3 deploy/init.py
+          pilot() { docker compose --env-file local/pilot/compose.env -f deploy/compose.yaml "$@"; }
+          helm lint deploy/chart
+          image=$(helm template pilot deploy/chart | awk '/^ +image: / {gsub(/"/,"",$2);print $2}')
+          [[ "$image" =~ ^ghcr.io/asdat/rattle-agent-runtime@sha256:[0-9a-f]{64}$ ]]
+          pilot --profile admin config --format json | jq -e --arg i "$image" '.services | (.api.image == $i and .admin.image == $i)' >/dev/null
+          docker pull "$image"
+          pilot up -d --wait --wait-timeout 120
+          PILOT_IMAGE="$image" sh deploy/verify-image.sh
+          pilot down

@@ -2,10 +2,10 @@
 # Run only against the disposable Compose database created by the CI pilot.
 set -eu
 : "${PILOT_IMAGE:?select the image under test}"
-: "${GITHUB_SHA:?expected source revision}"
+revision=${EXPECTED_REVISION:-${GITHUB_SHA:?expected source revision}}
 pilot() { docker compose --env-file local/pilot/compose.env -f deploy/compose.yaml "$@"; }
 expected=$(docker image inspect "$PILOT_IMAGE" --format '{{.Id}}')
-test "$(docker image inspect "$PILOT_IMAGE" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$GITHUB_SHA"
+test "$(docker image inspect "$PILOT_IMAGE" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$revision"
 test "$(docker inspect "$(pilot ps -q api)" --format '{{.Image}}')" = "$expected"
 for module in team.worker team.receipts; do
     docker run --rm --entrypoint python "$PILOT_IMAGE" -m "$module" --help >/dev/null

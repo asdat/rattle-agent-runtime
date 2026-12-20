@@ -16,7 +16,7 @@ services:
       timeout: 3s
       retries: 20
   api:
-    image: ${PILOT_IMAGE:-ghcr.io/asdat/rattle-agent-runtime:v1.0.0-rc.3}
+    image: ${PILOT_IMAGE:-ghcr.io/asdat/rattle-agent-runtime@sha256:91d5f458b371f8b058179fa6bd4fd0b8090337b93aa52630b168cf6d0de037f1}
     user: "${PILOT_UID:?generate credentials}:${PILOT_GID:?generate credentials}"
     depends_on:
       db:
@@ -41,7 +41,7 @@ services:
       retries: 20
   admin:
     profiles: [admin]
-    image: ${PILOT_IMAGE:-ghcr.io/asdat/rattle-agent-runtime:v1.0.0-rc.3}
+    image: ${PILOT_IMAGE:-ghcr.io/asdat/rattle-agent-runtime@sha256:91d5f458b371f8b058179fa6bd4fd0b8090337b93aa52630b168cf6d0de037f1}
     depends_on:
       db:
         condition: service_healthy
