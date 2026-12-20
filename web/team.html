@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Rattle · Team console</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#123735;--line:#d6dfd8;--green:#006552;--muted:#526762;--paper:#f6f6f0;--lime:#d8f791;--warn:#923811}
+body{margin:0;background:var(--paper);font:15px/1.5 system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+.row,header,nav,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{background:var(--ink);padding:17px max(4%,(100% - 1300px)/2);color:white}
+header b,small,dt,th{font:600 12px/1.55 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.045em}
+header b:before{content:'▲';color:#ff7849;margin-right:8px}
+header span{color:var(--lime);font-size:14px}
+.push{margin-left:auto}
+button,input,select{border:1px solid #bdcbc4;font:inherit;color:inherit;background:white;border-radius:7px;padding:8px 13px;max-width:100%}
+button{font-weight:600;cursor:pointer;transition:background .16s}
+button:hover{background:#e8f3eb}
+button:disabled{opacity:.55;cursor:wait}
+.primary{color:white;background:var(--green);border-color:transparent}
+.primary:hover{background:var(--ink)}
+#disconnect{background:none;color:white;border-color:#789089}
+#disconnect:hover{background:#2c4b48}
+:focus-visible{outline:3px solid #cd692c;outline-offset:2px}
+main{width:min(92%,1300px);margin:38px auto}
+#login{width:min(100%,430px);margin:15vh auto}
+#login input,#login button{width:100%;margin-top:10px;padding:12px}
+h1,h2,p,dl,dd{margin:0}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.15;letter-spacing:-.05em}
+h2{font-size:23px;letter-spacing:-.025em;overflow-wrap:anywhere}
+p{margin:8px 0 16px}
+small,p,dt,th,footer,output{color:var(--muted)}
+output{font-size:14px}
+[role=alert]:not(:empty){border-left:4px solid var(--warn);padding:12px 16px;background:#ffeacf;color:var(--warn);margin-bottom:20px}
+dl{display:flex;border-block:1px solid var(--line);margin:24px 0 32px;padding:18px 0;gap:20px;flex-wrap:wrap}
+dl div{flex:1;min-width:120px}
+dd{font-size:26px;font-weight:650;letter-spacing:-.03em;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:244px minmax(0,1fr);gap:30px}
+#flows{margin-top:10px;display:grid;gap:5px}
+#flows button{border:none;text-align:left;background:none;display:grid;gap:4px;overflow-wrap:anywhere;min-width:0}
+#flows button:hover{background:#e4eae3}
+#flows [aria-current=true]{background:var(--ink);color:white}
+#flows [aria-current=true] small{color:var(--lime)}
+#flows small{font-size:11px}
+#balances{font-size:14px;margin:2px 0 18px}
+#pending{background:#fff1d2;color:#6b3705;padding:16px 18px;border-left:4px solid #cc7025;margin-bottom:20px}
+#pending p{color:inherit;margin:4px 0 10px}
+nav{border-bottom:1px solid #bdcbc4;margin-bottom:16px}
+nav button{background:none;border:none;padding:10px 6px;border-radius:0;color:var(--muted);border-bottom:3px solid transparent}
+nav [aria-pressed=true]{color:var(--green);border-color:currentColor}
+.scroll{overflow:auto;background:white;border-radius:9px;margin:14px 0}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}
+td,th{text-align:left;padding:14px 13px;border-bottom:1px solid #e6ece7}
+td:first-child{font-family:ui-monospace,monospace}
+td button{padding:5px 10px}
+.emphasis{color:var(--warn);font-weight:600}
+footer{font-size:13px}
+dialog{background:var(--paper);color:var(--ink);border:none;border-radius:13px;width:min(460px,94%);padding:26px}
+dialog::backdrop{background:#08252399}
+dialog p,dialog b{overflow-wrap:anywhere}
+pre{background:white;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:24vh;overflow:auto}
+dialog label{display:block;margin-bottom:18px}
+dialog input{width:100%;margin-top:6px}
+@media(max-width:850px){
+ main{margin:24px auto}
+ .grid{grid-template-columns:100%;gap:20px}
+ #flows{display:flex;overflow:auto}
+ #flows button{flex:0 0 186px}
+ dl{margin:16px 0;padding:12px 0;gap:10px}
+ dl div{flex-basis:30%;min-width:100px}
+ dd{font-size:21px}
+ .push{margin-left:0}
+ #disconnect{margin-left:auto}
+}
+@media(max-width:640px){
+ #sync{order:3;flex:0 0 100%}
+ #refresh{margin-left:auto}
+ thead{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%)}
+ tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px;border-bottom:1px solid var(--line)}
+ tbody td{padding:0;border:none;white-space:normal;overflow-wrap:anywhere;align-self:start}
+ tbody td::before{content:attr(data-field);display:block;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);font:11px/1.6 ui-monospace,monospace}
+ tbody td:nth-child(2){grid-column:span 2;font-weight:650}
+ tbody td:nth-child(6){grid-column:span 2}
+ tbody td[colspan]{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:no-preference){
+ dialog[open]{animation:open .15s ease-out}
+ @keyframes open{from{opacity:0;transform:translateY(7px)}}
+}
+</style>
+<header><b>Rattle / Firewall</b><span id="identity" class="push"></span><button hidden id="disconnect">Sign out</button></header>
+<main>
+<div id="message" role="alert"></div>
+<form id="login" autocomplete="off">
+ <small>Team console</small>
+ <h1>Review agent activity</h1>
+ <p>Use an operator or auditor token for this server. Closing or refreshing the tab ends this session.</p>
+ <label for="key">Access token</label>
+ <input type="password" id="key" autocomplete="off" required maxlength="4096">
+ <button class="primary">Connect</button>
+</form>
+<section hidden id="workspace">
+ <div class="row"><h1>Agent activity</h1><output class="push" id="sync"></output><button id="refresh">Refresh</button></div>
+ <dl id="metrics"></dl>
+ <div class="grid">
+  <aside><small>Workflows</small><div id="flows"></div></aside>
+  <article>
+   <div class="row"><h2 id="name"></h2><small id="phase" class="push"></small></div>
+   <p id="balances"></p>
+   <section id="pending" hidden></section>
+   <nav aria-label="Workflow details">
+    <button id="tickets">Tickets</button><button id="events">Decision log</button>
+   </nav>
+   <div class="row">
+    <input type="search" id="filter" placeholder="Search tickets or tools" aria-label="Search rows">
+    <select id="agent" aria-label="Filter by caller"></select>
+    <output id="count" class="push"></output>
+   </div>
+   <div class="scroll" tabindex="0" role="region" aria-label="Workflow records">
+    <table><thead></thead><tbody></tbody></table>
+   </div>
+   <footer>Decisions only. Verify external results with the original tool provider.</footer>
+  </article>
+ </div>
+</section>
+</main>
+<dialog aria-labelledby="title">
+ <form id="review">
+  <small>Operator review</small>
+  <h2 id="title"></h2>
+  <p id="context"></p>
+  <pre id="arguments"></pre>
+  <b id="instruction"></b>
+  <p id="effect"></p>
+  <label><input id="verified" type="checkbox" required style="width:auto"> I verified the original record.</label>
+  <div class="row"><button id="cancel" type="button">Cancel</button><button class="primary push" id="confirm">Confirm</button></div>
+ </form>
+</dialog>
+<script>
+'use strict'
+const $=s=>document.querySelector(s)
+function el(tag,text){
+ const node=document.createElement(tag)
+ node.textContent=text
+ return node
+}
+function action(text,fn){
+ const b=el('button',text)
+ b.onclick=fn
+ return b
+}
+let key='',data=null,selected='',tab='tickets',pendingAction=null,busy=false
+const dialog=$('dialog')
+const flow=()=>data.workflows.find(w=>w.name===selected)
+const units=n=>BigInt(n).toLocaleString('en-US')
+function logout(){
+ key='';data=null;selected='';pendingAction=null
+ dialog.close()
+ $('#login').hidden=false
+ $('#workspace').hidden=$('#disconnect').hidden=true
+ for(const s of ['#identity','#metrics','#flows','#name','#phase','#balances','#pending','tbody','#agent','#message','#context','#arguments','#instruction','#title','#effect']) $(s).replaceChildren()
+ $('#filter').value=$('#key').value=''
+}
+async function request(path,body){
+ const res=await fetch('/v1/'+path,{
+  method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,...(body?{'Content-Type':'application/json'}:{})},
+  body:body?JSON.stringify(body):undefined,cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(15000)
+ })
+ if(!res.ok){
+  const err=new Error('Server error')
+  err.status=res.status
+  throw err
+ }
+ return res.json()
+}
+async function sync(change){
+ if(busy)return
+ busy=true
+ $('#message').textContent=''
+ $('#workspace').inert=true
+ for(const s of ['#disconnect','#login button'])$(s).disabled=true
+ let submitted=false
+ try{
+  if(change){
+   await request(encodeURIComponent(change.workflow)+'/'+change.kind,{ticket:change.ticket,cursor:change.cursor})
+   submitted=true
+  }
+  data=await request('status')
+  if(!['operator','auditor'].includes(data.role)){
+   logout()
+   $('#message').textContent='Use an operator or auditor token. Agent credentials are for the decision API.'
+   return
+  }
+  $('#identity').textContent=data.role+' · '+data.caller
+  $('#login').hidden=true
+  $('#disconnect').hidden=$('#workspace').hidden=false
+  $('#sync').textContent='Updated '+new Date().toLocaleTimeString()
+  const ws=data.workflows
+  const metrics=$('#metrics')
+  metrics.replaceChildren()
+  const sum=f=>units(ws.reduce((n,w)=>n+BigInt(f(w)),0n))
+  for(const [name,value] of [
+   ['Workflows',ws.length],['Callers',new Set(ws.flatMap(w=>w.tickets.map(t=>t.caller))).size],
+   ['Credits spent',sum(w=>w.spent)],['Denied calls',sum(w=>w.totals.deny||0)],
+   ['Open receipts',ws.filter(w=>w.phase!=='idle').length]
+  ]){
+   const group=el('div','')
+   group.append(el('dt',name),el('dd',value))
+   metrics.append(group)
+  }
+  $('article').hidden=!ws.length
+  if(!ws.length){$('#flows').textContent='No workflows registered.';return}
+  select(flow()||ws.find(w=>w.phase==='unknown')||ws[0])
+ }catch(e){
+  logout()
+  $('#message').textContent=submitted?'Action submitted. Reconnect to verify the updated record.':
+   e.status===409?'The workflow changed or rejected the action. Reconnect to review the current record.':
+   [401,403].includes(e.status)?'Access denied. Check your credentials and role.':
+   change?'Outcome unknown. Reconnect and inspect the decision log before taking further action.':
+   'Unable to load decisions. Check the service and reconnect.'
+ }finally{
+  busy=false
+  $('#workspace').inert=false
+  for(const s of ['#disconnect','#login button'])$(s).disabled=false
+ }
+}
+function select(w){
+ const changed=w.name!==selected
+ selected=w.name
+ $('#flows').replaceChildren()
+ for(const entry of data.workflows){
+  const b=action(entry.name,()=>select(entry))
+  b.append(el('small',entry.phase+' · '+units(entry.spent)+' spent'))
+  b.setAttribute('aria-current',String(entry===w))
+  $('#flows').append(b)
+ }
+ $('#name').textContent=w.name
+ $('#phase').textContent=w.phase+' · revision '+w.cursor
+ $('#balances').textContent='Private '+units(w.state.personal)+'   /   Shared '+units(w.state.shared)+'   /   Completed stages '+units(w.state.completed)
+ const panel=$('#pending')
+ panel.replaceChildren()
+ panel.hidden=w.phase==='idle'
+ if(!panel.hidden){
+  panel.append(el('b','Ticket '+w.state.last+' · '+(w.phase==='unknown'?'Outcome unknown':'Awaiting receipt')),
+   el('p','Quota was spent. Pause dispatches and verify the original operation before recording an outcome. Leave unresolved if uncertain.'))
+  if(data.role==='operator'){
+   const buttons=el('div','')
+   buttons.className='row'
+   for(const kind of ['success','failure'])buttons.append(action('Record '+kind,()=>review(w,kind,w.state.last)))
+   panel.append(buttons)
+  }
+ }
+ if(panel.hidden&&BigInt(w.state.failures)>=BigInt(w.failure_threshold)){
+  panel.hidden=false
+  panel.append(el('b','Circuit breaker open'),el('p','Check upstream health before allowing further requests.'))
+  if(data.role==='operator')panel.append(action('Review recovery',()=>review(w,'recover','0')))
+ }
+ if(changed)tab='tickets'
+ display(changed)
+}
+function display(reset){
+ const w=flow(),history=tab==='events'
+ $('#tickets').setAttribute('aria-pressed',String(!history))
+ $('#events').setAttribute('aria-pressed',String(history))
+ const picker=$('#agent'),prior=picker.value
+ picker.replaceChildren(new Option('All callers',''))
+ const callers=new Set([...w.tickets,...w.events].map(t=>t.caller).filter(c=>c&&c!=='0'))
+ for(const caller of callers)picker.add(new Option('Caller '+caller,caller))
+ if(!reset&&callers.has(prior))picker.value=prior
+ if(reset)$('#filter').value=''
+ $('#filter').placeholder=history?'Ticket, event or rule':'Ticket or tool'
+ const head=el('tr','')
+ for(const title of history?['Seq','Event','Ticket','Caller','Rule','UTC']:['Ticket','Tool','Caller','Stage','Cost','Risk / limit','Review'])head.append(el('th',title))
+ $('thead').replaceChildren(head)
+ rows()
+}
+function rows(){
+ const w=flow(),q=$('#filter').value.trim().toLowerCase(),caller=$('#agent').value
+ const body=$('tbody')
+ body.replaceChildren()
+ for(const t of w[tab]){
+  if(caller&&t.caller!==caller)continue
+  const fields=tab==='events'?
+   [t.seq,t.kind,t.ticket,t.caller,t.blocked.join(', ')||'—',t.time?new Date(t.time*1000).toISOString().slice(0,19).replace('T',' '):'—']:
+   [t.ticket,t.tool,t.caller,t.stage,units(t.cost),t.risk+' / '+t.threshold]
+  if(!fields.join(' ').toLowerCase().includes(q))continue
+  const row=body.insertRow()
+  for(const v of fields)row.append(el('td',v))
+  if(tab==='tickets'){
+   const cell=row.insertCell()
+   if(BigInt(t.ticket)<=BigInt(w.state.last))cell.textContent=t.ticket===w.state.last&&w.phase!=='idle'?w.phase:'Closed'
+   else if(t.approved)cell.textContent='Approved'
+   else if(BigInt(t.risk)<BigInt(t.threshold))cell.textContent='Standard'
+   else if(data.role==='operator')cell.append(action('Review',()=>review(w,'approve',t.ticket)))
+   else cell.textContent='Approval needed'
+  }else if(['deny','failure','unknown'].includes(t.kind))row.cells[1].className='emphasis'
+  Array.from(row.cells).forEach((cell,i)=>cell.dataset.field=$('thead tr').cells[i].textContent)
+ }
+ $('#count').textContent=body.rows.length+(tab==='events'?' shown · latest 100':' tickets')
+ if(!body.rows.length){const cell=body.insertRow().insertCell();cell.colSpan=tab==='events'?6:7;cell.textContent='No matching records'}
+}
+function review(w,kind,ticket){
+ if(!Number.isSafeInteger(w.cursor)){
+  $('#message').textContent='Unsupported revision number. Use the operator CLI.'
+  return
+ }
+ const t=w.tickets.find(t=>t.ticket===ticket)
+ const recovery=kind==='recover'
+ $('#arguments').hidden=recovery
+ $('#arguments').textContent=recovery?'':t.arguments_json
+ const label=kind==='approve'?'Approve ticket':'Record '+kind
+ $('#title').textContent=label+' #'+ticket
+ $('#context').textContent=recovery?'':w.name+' · '+t.tool+' · Caller '+t.caller+' · '+units(t.cost)+' credits'
+ $('#instruction').textContent=kind==='approve'?'Check the bound arguments in the trusted manifest before approving.':'Check the upstream receipt and match it to this ticket.'
+ $('#effect').textContent=kind==='approve'?'Approval permits a later request to pass the review check. Other rules still apply.':'This closes the pending decision and leaves the original charge in place.'
+ if(recovery){
+  $('#title').textContent='Reset circuit breaker'
+  $('#context').textContent=w.name+' · '+w.state.failures+' failures'
+  $('#instruction').textContent='Verify upstream health and check the incident record.'
+  $('#effect').textContent='This resets the failure counter to zero.'
+ }
+ $('#confirm').textContent=recovery?'Reset breaker':label
+ $('#verified').checked=false
+ pendingAction={workflow:w.name,cursor:w.cursor,kind,ticket}
+ dialog.showModal()
+}
+$('#login').onsubmit=e=>{
+ e.preventDefault()
+ if(busy)return
+ if(!window.isSecureContext){$('#message').textContent='Use HTTPS or a loopback address.';return}
+ key=$('#key').value.trim()
+ $('#key').value=''
+ sync()
+}
+$('#review').onsubmit=e=>{
+ e.preventDefault()
+ const change=pendingAction
+ dialog.close()
+ if(change)sync(change)
+}
+dialog.onclose=()=>{pendingAction=null}
+$('#cancel').onclick=()=>dialog.close()
+$('#disconnect').onclick=logout
+$('#refresh').onclick=()=>sync()
+$('#filter').oninput=$('#agent').onchange=rows
+for(const name of ['tickets','events'])$('#'+name).onclick=()=>{tab=name;display(true)}
+window.addEventListener('pagehide',logout)
+</script>
+</html>
