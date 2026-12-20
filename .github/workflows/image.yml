@@ -2,7 +2,7 @@ name: Firewall container
 on:
   workflow_dispatch:
   push:
-    tags: ['v0.3.*']
+    tags: ['v0.4.*', 'v0.5.*', 'v1.*']
 permissions:
   contents: read
   packages: write
@@ -20,18 +20,18 @@ jobs:
           docker run --rm -v workflow:/data firewall verify
           docker run --rm -i -v workflow:/data firewall serve 10 </dev/null
       - name: Export a portable image
-        if: startsWith(github.ref, 'refs/tags/v0.3.')
+        if: startsWith(github.ref, 'refs/tags/v')
         run: |
           image="ghcr.io/asdat/rattle-agent-runtime:$GITHUB_REF_NAME"
           docker tag firewall "$image"
           docker save "$image" | gzip > firewall-linux-amd64.tar.gz
       - uses: actions/upload-artifact@v6
-        if: startsWith(github.ref, 'refs/tags/v0.3.')
+        if: startsWith(github.ref, 'refs/tags/v')
         with:
           name: docker-image
           path: firewall-linux-amd64.tar.gz
       - name: Publish to GHCR
-        if: startsWith(github.ref, 'refs/tags/v0.3.')
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

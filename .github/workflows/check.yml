@@ -28,6 +28,7 @@ jobs:
           export PATH="$PWD/build/js/node_modules/.bin:$PATH"
           ./check.sh | tee results.txt
           diff -u VERIFICATION.txt results.txt
+          for mode in structured iserror disconnect; do python retry_lab.py probe "$mode"; done
           python benchmark.py --samples 200 --calls 30 > build/benchmark.json
       - uses: actions/upload-artifact@v6
         with:

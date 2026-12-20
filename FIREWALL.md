@@ -1,6 +1,6 @@
 # Rattle Agent Firewall
 
-[Playground](https://asdat.github.io/rattle-agent-runtime/) · [Failure walkthrough](ARTICLE.md) · [Release](https://github.com/asdat/rattle-agent-runtime/releases/tag/v0.3.0)
+[Playground](https://asdat.github.io/rattle-agent-runtime/) · [Failure walkthrough](ARTICLE.md) · [Release](https://github.com/asdat/rattle-agent-runtime/releases/tag/v0.4.0)
 
 This local stdio proxy exposes **dispatch_ticket**. Each decimal ID selects an immutable action on one trusted upstream MCP server. The demo server formats report titles. No model key is required. The existing [HTTP and MCP admission clients](INTEGRATION.md) remain available for separate workflows. Their databases cannot be used interchangeably.
 
@@ -28,10 +28,10 @@ Retry ticket 5. The client should now receive REPORT / STAGE 2. Inspect or repla
 
 ## Run with Docker
 
-Load the Linux amd64 image from the release using `docker load -i firewall-linux-amd64.tar.gz` or build locally with `docker build -t ghcr.io/asdat/rattle-agent-runtime:v0.3.0 .`. Keep the same persistent volume across sessions.
+Load the Linux amd64 image from the release using `docker load -i firewall-linux-amd64.tar.gz` or build locally with `docker build -t ghcr.io/asdat/rattle-agent-runtime:v0.4.0 .`. Keep the same persistent volume across sessions.
 
 ```sh
-image=ghcr.io/asdat/rattle-agent-runtime:v0.3.0
+image=ghcr.io/asdat/rattle-agent-runtime:v0.4.0
 docker run --rm -v rattle-demo:/data "$image" init examples/firewall.json
 docker run --rm -i -v rattle-demo:/data "$image" serve 10
 ```
@@ -80,6 +80,12 @@ Twelve admission rules combine the first three with the original nine. Audit and
 
 ## Uncertain outcomes
 
-A successful admission spends quota and one attempt before dispatch. A timeout, protocol error or crash can leave a pending ticket. Check the upstream side effect, then use `gateway.py success ID` or `gateway.py failure ID` in a trusted terminal. Never resend merely because a reply was lost. After resolving a series of failures use `gateway.py recover` only after a health check. An expired or exhausted workflow needs a new trusted manifest and database.
+Preview ticket 2 for caller 10 with `.venv/bin/python gateway.py dry-run 2 10`. It reads a snapshot and never reserves quota. Admission checks run again when the agent dispatches.
+
+A successful admission spends quota and one attempt before dispatch. A timeout, protocol error or crash can leave a pending ticket. Version 0.4 treats an upstream tool error or incomplete response as uncertain too. Inspect `.venv/bin/python gateway.py status` and the read-only dashboard. Stop dispatch, check the original operation with the provider and wait for a definitive receipt. Only then run `.venv/bin/python gateway.py reconcile 2 success --reference report/1` or substitute failure for a confirmed failure. Use a nonsecret receipt ID. Local operator commands trust the supplied evidence.
+
+Use one canonical database path on a local POSIX filesystem and retain its .receipt.lock sidecar. Manual settlement takes an exclusive advisory lock against active dispatches. A provider can still be working after local cancellation. The [recovery proof](proof/recovery.py) checks matching, conclusive decisions and retained quota. It assumes correct receipt attribution and serialized state. It does not cover locks, provider effects or transport.
+
+ Never resend merely because a reply was lost. After resolving a series of failures use `gateway.py recover` only after a health check. An expired or exhausted workflow needs a new trusted manifest and database.
 
 [Proof queries](proof/proxy.py) cover pure state transitions. Authentication, time, storage, transport, configuration and tool behavior are assumptions. This is a research release.
