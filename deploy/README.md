@@ -2,7 +2,7 @@
 
 Use synthetic workflows in a private environment. This release candidate is for evaluation. An independent audit, target-specific access review, load tests and a provider reconciliation drill remain release gates.
 
-## Upgrade to rc.3
+## Upgrade to rc.4
 
 Keep admission closed until every API, worker, approval receiver and operator host uses the same reviewed revision. Stop older processes and remove any stale PILOT_IMAGE override. rc.2 workers can ignore receipt requirements. Keep outstanding grants on their original workflows and reconcile them before replacing routes. For rc.1 databases, first follow the [schema upgrade](../team/README.md#upgrade-from-rc1).
 
@@ -31,7 +31,7 @@ python -m team.version "$REVISION" report api api1
 python -m team.version "$REVISION" compare roster.json reports.jsonl
 ```
 
-A missing, repeated, extra or mismatched instance fails the comparison. Each report checks the local Python and SQL files, compiled rules and team console against the image build manifest. This checks consistency only. An incomplete roster, a stale report, a compromised host or a process still running old code can escape this check. Verify the pinned image and actual running processes separately. Restart all old instances before enabling admission.
+A missing, repeated, extra or mismatched instance fails the comparison. Each report checks application files, compiled rules, shipped HTML and examples, team dependency lists and installed package names and versions against the image build manifest. It does not hash installed wheel contents. Use a full 40-character Git revision as the REVISION build argument for release builds. The default local build cannot pass the release check. This checks consistency only. An incomplete roster, a stale report, a compromised host or a process still running old code can escape this check. Verify the pinned image and actual running processes separately. Restart all old instances before enabling admission.
 
 ## Local Docker Compose
 
@@ -66,6 +66,10 @@ helm template pilot deploy/chart
 
 After reviewing the rendered resources, use your deployment controller to install them with a digest-pinned image. The chart targets amd64 nodes. Verify readiness, expected replica count and shared decisions before allowing any worker. Rotate credentials across all replicas together. Mixed credentials during a rollout can keep old credentials active.
 
+### Disposable cluster test
+
+The [kind workflow](../.github/workflows/kind.yml) runs a single-node cluster on a disposable GitHub runner. It starts PostgreSQL, uses the chart with two API pods and reads their local API responses before and after replacing the first pod. It checks a single debit for a duplicate request. This does not test production traffic routing, storage failover, multiple physical hosts or control plane failure.
+
 ## Recovery drill
 
 1. Stop producers and workers. Retain the original event sequence, policy digest, provider identifiers and an independently protected backup.
@@ -75,7 +79,7 @@ After reviewing the rendered resources, use your deployment controller to instal
 
 ### Compare a restored ledger with a trusted checkpoint
 
-Use the source checkout containing [restore_check.py](../team/restore_check.py) and the team dependencies. This command is newer than the rc.3 image. Stop writers and keep dispatch closed throughout capture, backup and comparison. Set RATTLE_DATABASE_URL privately for each step. On the authoritative source, create a **new** file in protected storage independent of the database and backup.
+Use the source checkout containing [restore_check.py](../team/restore_check.py) and the team dependencies. The rc.4 image also includes this command. Stop writers and keep dispatch closed throughout capture, backup and comparison. Set RATTLE_DATABASE_URL privately for each step. On the authoritative source, create a **new** file in protected storage independent of the database and backup.
 
 ```sh
 python -m team.restore_check capture /private/checkpoints/pilot-001.sha256

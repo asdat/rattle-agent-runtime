@@ -2,7 +2,7 @@ name: Sustained ledger load
 on:
   workflow_dispatch:
   push:
-    branches: [test/rc4-soak]
+    tags: ['v1.*']
 permissions:
   contents: read
 jobs:
@@ -42,3 +42,5 @@ jobs:
           name: soak
           path: build/soak.json
           if-no-files-found: error
+      - name: Require every measured batch to meet its reference targets
+        run: jq -e '(.elapsed_seconds >= 600) and (.samples | length >= 3) and (.misses == [])' build/soak.json

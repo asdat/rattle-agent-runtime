@@ -2,7 +2,7 @@ name: Kubernetes pilot
 on:
   workflow_dispatch:
   push:
-    branches: [main, test/rc4-kube]
+    branches: [main]
     paths: ['deploy/**', '.github/workflows/kind.yml', '.github/workflows/pinned.yml']
 permissions:
   contents: read

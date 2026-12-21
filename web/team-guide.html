@@ -47,10 +47,10 @@ footer{padding-bottom:40px}
 <nav aria-label="Rattle"><strong>RATTLE / FIREWALL</strong><a href="./">Playground</a><a href="./guide.html">Local guide</a><a href="https://github.com/asdat/rattle-agent-runtime">GitHub</a></nav>
 <div class="accent"><header>
 <div>
-<small>TEAM CONSOLE · v1.0.0-rc.3</small>
+<small>TEAM CONSOLE · v1.0.0-rc.4</small>
 <h1>Did the agent already spend those credits?</h1>
 <p>When an MCP tool stops replying, the charge can still stand. Find the original ticket, check the provider’s record and settle the outcome without sending the request again.</p>
-<a class="cta" href="https://github.com/asdat/rattle-agent-runtime/tree/v1.0.0-rc.3/team#run-locally">Set up a private console →</a>
+<a class="cta" href="https://github.com/asdat/rattle-agent-runtime/tree/v1.0.0-rc.4/team#run-locally">Set up a private console →</a>
 </div>
 <figure>
 <a href="./team-preview.png"><img src="./team-preview.png" width="1280" height="910" alt="Team console showing two workflows and ticket 2 with an unknown outcome after 25 credits were spent"></a>
@@ -61,9 +61,9 @@ footer{padding-bottom:40px}
 <h2>Try a two-stage workflow</h2>
 <dl>
 <dt>01 / Start locally</dt>
-<dd>Use Python 3.12, Rust 1.92.0 and a private PostgreSQL 16 database. The <a href="https://github.com/asdat/rattle-agent-runtime/tree/v1.0.0-rc.3/team#run-locally">setup guide</a> creates separate agent, operator and auditor identities.</dd>
+<dd>Use Python 3.12, Rust 1.92.0 and a private PostgreSQL 16 database. The <a href="https://github.com/asdat/rattle-agent-runtime/tree/v1.0.0-rc.4/team#run-locally">setup guide</a> creates separate agent, operator and auditor identities.</dd>
 <dt>02 / Run the agent</dt>
-<dd>Send ticket 2 to the <a href="https://github.com/asdat/rattle-agent-runtime/tree/v1.0.0-rc.3/team#try-a-worker-bound-ticket">report worker</a>. After success, repeat the ticket and inspect the denial in the decision log.</dd>
+<dd>Send ticket 2 to the <a href="https://github.com/asdat/rattle-agent-runtime/tree/v1.0.0-rc.4/team#try-a-worker-bound-ticket">report worker</a>. After success, repeat the ticket and inspect the denial in the decision log.</dd>
 <dt>03 / Review a request</dt>
 <dd>As the operator, check the tool and arguments for ticket 5. Approve that ticket and run the worker again. Switch to an auditor token to inspect the read-only view.</dd>
 </dl>
@@ -73,8 +73,8 @@ footer{padding-bottom:40px}
 <div>
 <p>Formal checks cover the decision rules and receipt transitions. For instance, advancing a stage requires a successful receipt for the pending ticket.</p>
 <p>The deployment still depends on authentication, PostgreSQL and the external tool. A missing reply leaves the result uncertain. Stop the original worker and verify the external effect before settling a receipt.</p>
-<a href="https://github.com/asdat/rattle-agent-runtime/tree/v1.0.0-rc.3/team#deployment-and-verification-boundary">Review deployment assumptions</a>
+<a href="https://github.com/asdat/rattle-agent-runtime/tree/v1.0.0-rc.4/team#deployment-and-verification-boundary">Review deployment assumptions</a>
 </div>
 </section>
-<footer><a href="https://github.com/asdat/rattle-agent-runtime/tree/v1.0.0-rc.3/team#http-contract">HTTP API</a><a href="https://github.com/asdat/rattle-agent-runtime/releases/tag/v1.0.0-rc.3">Release candidate</a><a href="https://github.com/asdat/rattle-agent-runtime/actions">CI results</a><a href="https://github.com/asdat/rattle-agent-runtime/blob/main/LICENSE">Apache 2.0</a></footer>
+<footer><a href="https://github.com/asdat/rattle-agent-runtime/tree/v1.0.0-rc.4/team#http-contract">HTTP API</a><a href="https://github.com/asdat/rattle-agent-runtime/releases/tag/v1.0.0-rc.4">Release candidate</a><a href="https://github.com/asdat/rattle-agent-runtime/actions">CI results</a><a href="https://github.com/asdat/rattle-agent-runtime/blob/main/LICENSE">Apache 2.0</a></footer>
 </html>

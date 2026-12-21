@@ -37,7 +37,10 @@ helm install pilot deploy/chart --wait --timeout 180s
 pods() { kubectl get pods -l app.kubernetes.io/instance=pilot -o json | jq -r '.items[]|select(.metadata.deletionTimestamp==null and .status.containerStatuses[0].ready)|.metadata.name'; }
 mapfile -t pair < <(pods)
 test "${#pair[@]}" = 2
+reference=$(docker run --rm --network none --entrypoint python "$image" -m team.version "$EXPECTED_REVISION" report api reference | jq -er .fingerprint)
 probe() {
+  report=$(kubectl exec "$1" -- python -m team.version "$EXPECTED_REVISION" report api "$1")
+  test "$(jq -er .fingerprint <<<"$report")" = "$reference"
   test "$(kubectl get pod "$1" -o jsonpath='{.spec.containers[0].image}')" = "$image"
   kubectl exec -i "$1" -- python - "$2" <deploy/pod_probe.py
 }

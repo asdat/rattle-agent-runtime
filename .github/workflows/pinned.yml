@@ -28,4 +28,5 @@ jobs:
           docker pull "$image"
           pilot up -d --wait --wait-timeout 120
           PILOT_IMAGE="$image" sh deploy/verify-image.sh
+          PILOT_IMAGE="$image" bash deploy/versions.sh
           pilot down

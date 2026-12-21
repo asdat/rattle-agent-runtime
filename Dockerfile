@@ -18,6 +18,8 @@ COPY team_ops.py ./
 COPY examples ./examples
 COPY web/index.html web/team.html web/dashboard.html ./web/
 ARG REVISION=local
+LABEL org.opencontainers.image.revision="${REVISION}"
+RUN test "$REVISION" = local || printf '%s' "$REVISION" | grep -Eq '^[0-9a-f]{40}$'
 RUN python -c 'import json,sys; from team.version import inventory,ROOT; (ROOT/"release.json").write_text(json.dumps({"revision":sys.argv[1],"files":inventory(ROOT)}))' "$REVISION"
 USER 10001:10001
 ENV PYTHONDONTWRITEBYTECODE=1

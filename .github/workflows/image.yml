@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - name: Build and verify the unprivileged image
         run: |
-          docker build --build-arg "REVISION=$GITHUB_SHA" --label "org.opencontainers.image.revision=$GITHUB_SHA" -t firewall .
+          docker build --build-arg "REVISION=$GITHUB_SHA" -t firewall .
           docker run --rm -v workflow:/data firewall init examples/policy.yaml
           docker run --rm -v workflow:/data firewall verify
           docker run --rm -i -v workflow:/data firewall serve 10 </dev/null

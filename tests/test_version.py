@@ -20,6 +20,10 @@ class Release(unittest.TestCase):
             check(root, "a" * 40)
             with self.assertRaises(ValueError):
                 check(root, "b" * 40)
+            (root / "web/index.html").write_text("extra")
+            with self.assertRaises(ValueError):
+                check(root, "a" * 40)
+            (root / "web/index.html").unlink()
             (root / "build/rules").write_bytes(b"other")
             with self.assertRaises(ValueError):
                 check(root, "a" * 40)

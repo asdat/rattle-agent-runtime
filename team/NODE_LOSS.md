@@ -7,7 +7,7 @@ This [GitHub Actions drill](../.github/workflows/node.yml) runs a disposable Pos
 1. Seed the standby with a physical backup. Require a streaming synchronous replica and remote_apply commits before opening the workflow.
 2. Disable the guest network adapter through a private QEMU control socket. A fresh PostgreSQL connection must fail while the guest continues to run. Keep the standby read-only. Restore connectivity and verify synchronous streaming before dispatch.
 3. Issue a single warehouse reservation for three units. The provider commits under a unique key and confirms the status to the worker. Hold the worker immediately before the success write.
-4. Kill the guest VM without shutting down PostgreSQL. Wait for the VM process to exit before promoting anything. The original worker must fail to record the receipt. Recovery uses no files from the original guest.
+4. Disable the guest adapter again. Confirm the guest stays alive, reconnect, wait for synchronous replication and check the pending grant and provider record. Kill the guest VM without shutting down PostgreSQL. Wait for the VM process to exit before promoting anything. The original worker must fail to record the receipt. Recovery uses no files from the original guest.
 5. Check that the replica still contains the pending grant with 25 credits spent. Promote it and compare the entire workflow snapshot. Reject a replay and an operator request using an obsolete revision.
 6. Query the warehouse through its status tool using the current revision. Record the matching success. Deny a second replay. Independently inspect the warehouse database for one tool invocation, one saved reservation and the correct quantity.
 

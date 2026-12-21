@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import importlib.metadata
 import json
 import re
 from pathlib import Path
@@ -16,12 +17,25 @@ def inventory(root):
         *(root / "team").glob("*.py"),
         *(root / "team").glob("*.sql"),
         root / "build/rules",
-        root / "web/team.html",
+        *(root / "web").glob("*.html"),
+        *(root / "examples").glob("*"),
+        *(root / "team").glob("*.txt"),
     ]
-    return {
+    files = {
         str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest()
         for path in sorted(paths)
+        if path.is_file()
     }
+    if "build/rules" not in files or "web/team.html" not in files:
+        raise ValueError("Missing runtime files")
+    packages = sorted(
+        (dist.metadata["Name"], dist.version)
+        for dist in importlib.metadata.distributions()
+    )
+    files["@packages"] = hashlib.sha256(
+        json.dumps(packages).encode("ascii")
+    ).hexdigest()
+    return files
 
 
 def check(root, expected):
