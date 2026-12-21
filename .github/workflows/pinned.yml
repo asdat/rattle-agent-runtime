@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
-      EXPECTED_REVISION: b7c581523dc9c241ef4b5dead176f2ee757c6410
+      EXPECTED_REVISION: e67070e670ce48b39e71edc062d0eac6457b06f3
     steps:
       - uses: actions/checkout@v6
         with:
