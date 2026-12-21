@@ -18,7 +18,7 @@ This local reference runtime combines eight Rattle libraries with [Quota Pool](q
 
 Run a private pilot with synthetic tools. External audits and site-specific validation remain open. The release candidate includes separate approval webhooks, optional OTLP traces and atomic deployment of reviewed policy bundles.
 
-[Loss of a database VM](team/NODE_LOSS.md) · [Database crash recovery](team/HOST_RECOVERY.md) · [Provider receipts](team/RECEIPTS.md) · [Inventory reservation pilot](team/PILOT.md) · [Incident response](team/INCIDENT.md) · [Candidate review](REVIEW.md)
+[Cross-runner restore](team/CROSS_RUNNER.md) · [Loss of a database VM](team/NODE_LOSS.md) · [Database crash recovery](team/HOST_RECOVERY.md) · [Provider receipts](team/RECEIPTS.md) · [Inventory reservation pilot](team/PILOT.md) · [Incident response](team/INCIDENT.md) · [Candidate review](REVIEW.md)
 
 ## Team service 0.5
 
