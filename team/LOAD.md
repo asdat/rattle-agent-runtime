@@ -47,3 +47,7 @@ Both retries must be denied. The audit must read grant, denial, success, denial 
 The gateway builds inputs for the nine core gates and three contextual rules separately, then evaluates them in one rules process. The decision still uses only the nine core votes. Contextual checks retain their own thresholds and vetoes. [The equivalence test](../tests/test_batch.py) compares decisions, resulting state and all votes with separate evaluations.
 
 In two local macOS ARM64 runs of the queued workload, the previous version (9fad576) took 87.86 seconds with 1,128.92 ms p95 latency and 752.84 ms p95 slot wait. The batched version took 61.24 seconds with 691.85 ms p95 latency and 459.80 ms p95 slot wait. Both had 20 grants, 9,980 denials and the expected 500 credits charged. These single observations do not establish a general speedup.
+
+## Sustained run
+
+The [manual workflow](../.github/workflows/soak.yml) repeats the full burst, mixed workload and worker restart in a single Python process against the same disposable database for at least ten minutes and at least three batches. Each batch creates fresh workflow names. The database accumulates rows between batches. The report retains individual measurements and lists missed reference targets separately from failed correctness assertions. This is a sequence of bursts with setup and inspection gaps. It cannot establish a capacity rating for steady production traffic.

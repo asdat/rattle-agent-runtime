@@ -16,6 +16,23 @@ docker run --rm --entrypoint python "$IMAGE" -m team.receipts --help
 
 Set IMAGE to the pulled digest reference in the release notes. The [CI image check](verify-image.sh) uses a disposable database and synthetic warehouse. It requires the running API image ID to match the build and checks five worker and receipt cases. Deployment-specific controls and provider trust still need local validation.
 
+## Compare runtime versions before enabling traffic
+
+For images built with a full source revision and a release manifest, use an independently reviewed revision and the expected inventory of instances. Include every API replica, worker, approval receiver and operator host. For example, a small pilot could use the following roster.json.
+
+```json
+{"api1":"api","api2":"api","jobs":"worker","chat":"approvals","ops":"operator"}
+```
+
+On each instance run the reporting command with its own role and instance ID. Collect fresh output over trusted administration channels into one JSON Lines file. Compare it on a trusted host using the same checkout.
+
+```sh
+python -m team.version "$REVISION" report api api1
+python -m team.version "$REVISION" compare roster.json reports.jsonl
+```
+
+A missing, repeated, extra or mismatched instance fails the comparison. Each report checks the local Python and SQL files, compiled rules and team console against the image build manifest. This checks consistency only. An incomplete roster, a stale report, a compromised host or a process still running old code can escape this check. Verify the pinned image and actual running processes separately. Restart all old instances before enabling admission.
+
 ## Local Docker Compose
 
 Start in a clean checkout on a non-root account. Use Linux amd64 containers and Docker Compose v2. The generator creates private keys under the ignored local/pilot directory and refuses to replace them. The administrator container is separate. The long-running API uses a database role limited to reads, event inserts and changes to mutable workflow state.
