@@ -2,7 +2,7 @@
 
 Use synthetic workflows in a private environment. This release candidate is for evaluation. An independent audit, target-specific access review, load tests and a provider reconciliation drill remain release gates.
 
-## Upgrade to rc.4
+## Upgrade to rc.5
 
 Keep admission closed until every API, worker, approval receiver and operator host uses the same reviewed revision. Stop older processes and remove any stale PILOT_IMAGE override. rc.2 workers can ignore receipt requirements. Keep outstanding grants on their original workflows and reconcile them before replacing routes. For rc.1 databases, first follow the [schema upgrade](../team/README.md#upgrade-from-rc1).
 
@@ -79,7 +79,7 @@ The [kind workflow](../.github/workflows/kind.yml) runs a single-node cluster on
 
 ### Compare a restored ledger with a trusted checkpoint
 
-Use the source checkout containing [restore_check.py](../team/restore_check.py) and the team dependencies. The rc.4 image also includes this command. Stop writers and keep dispatch closed throughout capture, backup and comparison. Set RATTLE_DATABASE_URL privately for each step. On the authoritative source, create a **new** file in protected storage independent of the database and backup.
+Use the source checkout containing [restore_check.py](../team/restore_check.py) and the team dependencies. The rc.5 image also includes this command. Stop writers and keep dispatch closed throughout capture, backup and comparison. Set RATTLE_DATABASE_URL privately for each step. On the authoritative source, create a **new** file in protected storage independent of the database and backup.
 
 ```sh
 python -m team.restore_check capture /private/checkpoints/pilot-001.sha256

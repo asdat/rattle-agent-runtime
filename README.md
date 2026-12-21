@@ -6,7 +6,7 @@ An AI agent asks to spend 25 credits on a tool call. Two reviewers approved it. 
 
 This local reference runtime combines eight Rattle libraries with [Quota Pool](quota/src/lib.rt). A trusted operator defines a finite workflow in a manifest. The agent can submit only a ticket number. The runtime decides whether to authorize one dispatch. Your host performs the operation and records the outcome.
 
-## Pilot release · 1.0.0-rc.4
+## Pilot release · 1.0.0-rc.5
 
 [Compare component versions](deploy/README.md#compare-runtime-versions-before-enabling-traffic) · [Check a restored ledger](deploy/README.md#compare-a-restored-ledger-with-a-trusted-checkpoint) · [Sustained load](team/LOAD.md#sustained-run) · [Kubernetes pilot](.github/workflows/kind.yml)
 

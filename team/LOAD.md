@@ -51,3 +51,9 @@ In two local macOS ARM64 runs of the queued workload, the previous version (9fad
 ## Sustained run
 
 The [manual workflow](../.github/workflows/soak.yml) repeats the full burst, mixed workload and worker restart in a single Python process against the same disposable database for at least ten minutes and at least three batches. Each batch creates fresh workflow names. The database accumulates rows between batches. The report retains individual measurements and lists missed reference targets separately from failed correctness assertions. After uploading the report the workflow fails if any target was missed. This is a sequence of bursts with setup and inspection gaps. It cannot establish a capacity rating for steady production traffic.
+
+## Admission cost and release history
+
+The [rc.4 tag run](https://github.com/asdat/rattle-agent-runtime/actions/runs/50698417199) missed the one-second admission p95 target in seven of eight batches. The worst p95 was 1,197.78 ms. All accounting assertions passed. The tag was withheld from GitHub Releases.
+
+In rc.5 each admission still locks its workflow and reads the database clock, exact approval and event head after that lock. These three reads share one SQL statement. The audit rule runs in the same driver invocation as the fresh policy rules. Only the pure decision function over nine vote bits is memoized within a process. It never caches a caller, authorization, ticket, policy, balance or receipt. The [truth-table test](../tests/test_batched.py) checks all 512 patterns against the compiled decision. Restart every process when replacing rule binaries. This optimization assumes immutable binaries for the process lifetime. The SQL and driver batching are covered by integration tests outside the symbolic proof.

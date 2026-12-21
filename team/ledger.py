@@ -2,6 +2,7 @@
 
 import json
 import re
+from functools import lru_cache
 from pathlib import Path
 
 import psycopg
@@ -75,6 +76,30 @@ def initialize(dsn, name, manifest, command=None):
         )
 
 
+@lru_cache(maxsize=512)
+def decision_bits(votes):
+    """Pure nine-bit truth table for this immutable build. Never cache a grant."""
+    return concrete({"decision": votes})["decision"]
+
+
+def audited_gate(audit, *args):
+    """Run the cursor rule with the fresh policy votes in one driver process."""
+    position = None
+
+    def evaluate(batch):
+        nonlocal position
+        if set(batch) == {"decision"}:
+            return {"decision": decision_bits(tuple(batch["decision"]))}
+        results = concrete({**batch, "audit": audit})
+        position = results.pop("audit")
+        return results
+
+    result = gate(*args, call=evaluate)
+    if position is None:
+        raise RuntimeError("missing audit result")
+    return result, position
+
+
 def execute(dsn, name, role, caller, action, body, *, receipt=None):
     check_name(name)
     caller_id = parse_ticket(caller)
@@ -134,17 +159,21 @@ def execute(dsn, name, role, caller, action, body, *, receipt=None):
                 raise LookupError
             if not privileged and route["context"]["sender"] != caller_id:
                 raise PermissionError
-        tick = db.execute(
-            "SELECT floor(extract(epoch from clock_timestamp()))::bigint AS now"
-        ).fetchone()["now"]
-        approved = db.execute(
-            "SELECT 1 FROM rattle_event WHERE workflow=%s AND ticket=%s AND kind='approve'",
-            (name, key),
+        # A separate statement after FOR UPDATE sees the previous writer's commit.
+        facts = db.execute(
+            """SELECT floor(extract(epoch from clock_timestamp()))::bigint AS tick,
+               EXISTS(SELECT 1 FROM rattle_event
+                      WHERE workflow=%s AND ticket=%s AND kind='approve') AS approved,
+               (SELECT coalesce(max(seq),0) FROM rattle_event WHERE workflow=%s) AS prior""",
+            (name, key, name),
         ).fetchone()
+        tick, approved = facts["tick"], facts["approved"]
+        audit = [cursor, facts["prior"], cursor + 1]
+        position = None
         kind, blocked = action, []
         if action in ("admit", "dry-run"):
             req = next(r for r in manifest["requests"] if r["ticket"] == ticket)
-            ok, updated, gates = gate(
+            inputs = (
                 state,
                 policy,
                 req,
@@ -153,6 +182,10 @@ def execute(dsn, name, role, caller, action, body, *, receipt=None):
                 ticket if approved else 0,
                 tick,
             )
+            if action == "admit":
+                (ok, updated, gates), position = audited_gate(audit, *inputs)
+            else:
+                ok, updated, gates = gate(*inputs)
             blocked = [k for k, v in gates.items() if not v[-1]]
             if paused:
                 blocked.append("paused")
@@ -203,11 +236,9 @@ def execute(dsn, name, role, caller, action, body, *, receipt=None):
                 raise Conflict("breaker unavailable")
             state["failures"] = 0
         validate(state, STATE)
-        prior = db.execute(
-            "SELECT coalesce(max(seq),0) AS n FROM rattle_event WHERE workflow=%s",
-            (name,),
-        ).fetchone()["n"]
-        seq, valid = concrete({"audit": [cursor, prior, cursor + 1]})["audit"]
+        seq, valid = (
+            position if position is not None else concrete({"audit": audit})["audit"]
+        )
         if not valid:
             raise RuntimeError("inconsistent audit cursor")
         db.execute(
