@@ -1,0 +1,89 @@
+name: Cross-runner recovery
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, test/transfer]
+    paths: ['tests/cross_runner.py', 'team/*.py', 'team/schema.sql', '.github/workflows/transfer.yml']
+permissions:
+  contents: read
+env:
+  RUSTUP_TOOLCHAIN: 1.92.0
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      checkpoint: ${{ steps.save.outputs.checkpoint }}
+      boot: ${{ steps.save.outputs.boot }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - id: save
+        run: |
+          export PATH="/usr/lib/postgresql/16/bin:$PATH"
+          rustup toolchain install 1.92.0 --profile minimal
+          python -m pip install -r team/requirements.txt mcp==2.4.0
+          python build.py
+          python -m tests.cross_runner source build/fixture
+      - uses: actions/upload-artifact@v6
+        with:
+          name: synthetic-restore
+          path: build/fixture/
+          if-no-files-found: error
+          retention-days: 1
+  restore:
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        backup: [stale, current]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v7
+        with:
+          name: synthetic-restore
+          path: build/fixture
+      - name: Restore into a fresh socket-only cluster
+        shell: bash
+        env:
+          CHECKPOINT: ${{ needs.source.outputs.checkpoint }}
+          SOURCE_BOOT: ${{ needs.source.outputs.boot }}
+          BACKUP: ${{ matrix.backup }}
+        run: |
+          export PATH="/usr/lib/postgresql/16/bin:$PATH"
+          rustup toolchain install 1.92.0 --profile minimal
+          python -m pip install -r team/requirements.txt mcp==2.4.0
+          python build.py
+          python -m tests.cross_runner "$BACKUP" build/fixture | tee "build/$BACKUP.json"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: result-${{ matrix.backup }}
+          path: build/${{ matrix.backup }}.json
+          if-no-files-found: error
+  verify:
+    needs: [source, restore]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: result-*
+          merge-multiple: true
+      - name: Require three distinct OS boots
+        env:
+          SOURCE_BOOT: ${{ needs.source.outputs.boot }}
+        run: |
+          jq -se --arg source "$SOURCE_BOOT" '([$source, .[].boot] | unique | length) == 3 and
+            ($source | length) == 64 and .[0].rejected_before_dispatch and
+            .[1].bookings == 1 and .[1].credits == 25 and .[1].replays_denied == 2' stale.json current.json
