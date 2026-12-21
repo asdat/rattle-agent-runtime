@@ -1,3 +1,3 @@
 replicas: 2
-image: ghcr.io/asdat/rattle-agent-runtime:v1.0.0-rc.4
+image: ghcr.io/asdat/rattle-agent-runtime@sha256:494b13ede26ec5bc6112bf9c66940f8960469b8ca34c6c7a05d9813a522e75ac
 existingSecret: rattle-team
