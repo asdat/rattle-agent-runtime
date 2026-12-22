@@ -52,3 +52,9 @@ One background thread processes samples in order. `submit` returns whether the s
 - This is a local SQLite admission preview. PostgreSQL team pause, worker receipts and arbitrary MCP payload inspection are outside its scope. The observer and its queue have no separate formal proof.
 
 Run `python3 -m unittest tests.test_shadow -v` for the read-only, state refresh, error handling and queue pressure tests.
+
+## Compare with one live public read
+
+Run `python -m tests.public_read --live` from the checkout after building the rules and installing MCP 2.4.0 with Python 3.12. This [opt-in pilot](tests/public_read.py) creates a disposable SQLite ledger and binds two synthetic tickets to a local stdio MCP server. The server takes no tool arguments. It can only request the public rc.5 release tag from api.github.com over HTTPS. It sends no API credentials or ticket contents and refuses redirects. The public endpoint may rate limit the test.
+
+For each attempt the harness checks the audit before and after the shadow preview, then calls the enforcing gateway separately. The expected sequence is a restricted ticket denied, a public ticket completed and a replay denied. One provider invocation, four ledger events and 25 synthetic credits spent must remain. The local run returned this sequence. A GET exercises network access and real response parsing. A production integration that changes external state still needs independent provider reconciliation and recovery testing.
