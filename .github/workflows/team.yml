@@ -37,6 +37,11 @@ jobs:
           python build.py
           npm install --ignore-scripts playwright@1.58.2
           npx playwright install --with-deps chromium
+      - name: Verify the browser firewall with compiled rules
+        run: |
+          rustup target add wasm32-unknown-unknown --toolchain 1.92.0
+          python web/build.py
+          node tests/firewall-page.cjs
       - name: Check shared decisions, worker and operator UI
         run: |
           python -m unittest -v tests.test_batched tests.test_team tests.test_team_worker tests.test_team_receipts tests.test_ops tests.test_operations tests.test_policy tests.test_telemetry tests.test_approvals
@@ -73,4 +78,12 @@ jobs:
         with:
           name: replica-recovery
           path: build/replica-recovery.json
+          if-no-files-found: error
+      - name: Race pause and resume with concurrent admissions
+        shell: bash
+        run: python -m tests.pause_drill | tee build/pause-drill.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: pause-drill
+          path: build/pause-drill.json
           if-no-files-found: error

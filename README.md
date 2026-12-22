@@ -6,6 +6,14 @@ An AI agent asks to spend 25 credits on a tool call. Two reviewers approved it. 
 
 This local reference runtime combines eight Rattle libraries with [Quota Pool](quota/src/lib.rt). A trusted operator defines a finite workflow in a manifest. The agent can submit only a ticket number. The runtime decides whether to authorize one dispatch. Your host performs the operation and records the outcome.
 
+## Try Rattle Agent Firewall
+
+[Interactive firewall](https://asdat.github.io/rattle-agent-runtime/firewall.html) · [Full rules lab](https://asdat.github.io/rattle-agent-runtime/) · [Observe local tickets](SHADOW.md)
+
+The interactive demo runs three compiled Rattle rules in your browser. Try a public payload with the wrong approval, then replay an approved ticket. No call leaves the simulator.
+
+On the main branch, [shadow mode](SHADOW.md) lets a trusted host mirror ticket attempts against a local SQLite gateway. It cannot authorize execution. The [pause drill](team/PAUSE.md) and [24-hour test harness](team/SOAK24.md) target disposable PostgreSQL installations. These additions are available from source after rc.5.
+
 ## Pilot release · 1.0.0-rc.5
 
 [Compare component versions](deploy/README.md#compare-runtime-versions-before-enabling-traffic) · [Check a restored ledger](deploy/README.md#compare-a-restored-ledger-with-a-trusted-checkpoint) · [Sustained load](team/LOAD.md#sustained-run) · [Kubernetes pilot](.github/workflows/kind.yml)
