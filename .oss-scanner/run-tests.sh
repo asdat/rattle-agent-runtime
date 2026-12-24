@@ -1,8 +1,8 @@
-#!/bin/sh
+#!/bin/bash
 # Offline test entry point for the OSS Scanner image.
 # Starts a throwaway PostgreSQL 16 cluster on a Unix socket so the team tests
 # run instead of being skipped, then runs the same suite as check.yml.
-set -eu
+set -euo pipefail
 cd /src
 pg=/usr/lib/postgresql/16/bin
 data=$(mktemp -d /tmp/pgdata.XXXXXX)
