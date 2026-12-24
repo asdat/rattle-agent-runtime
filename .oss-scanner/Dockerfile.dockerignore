@@ -1,0 +1,9 @@
+.git
+build
+local
+.venv
+**/__pycache__
+**/node_modules
+sdk/build
+sdk/dist
+.env*
